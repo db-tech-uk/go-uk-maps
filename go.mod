@@ -8,7 +8,7 @@ require (
 	github.com/db-tech-uk/go-nationalgrid v1.0.1
 	github.com/db-tech-uk/go-text v1.1.0
 	github.com/db-tech-uk/go-utils v1.0.1
-	github.com/go-sql-driver/mysql v1.10.2
+	github.com/go-sql-driver/mysql v1.11.0
 	github.com/jmoiron/sqlx v1.4.0
 	github.com/lib/pq v1.12.3
 	github.com/llgcode/draw2d v0.0.0-20260422081035-c4331ac66734
