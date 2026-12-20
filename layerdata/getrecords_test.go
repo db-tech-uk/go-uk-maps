@@ -72,14 +72,25 @@ func newFakeEngine(t *testing.T, rows map[string][][2]string) fakeEngine {
 }
 
 func (e fakeEngine) createTable(table string) {
+	// every column any layer's query selects (see getDBParams), so the same
+	// fake works for all layers
 	e.db.MustExec(fmt.Sprintf("CREATE TABLE IF NOT EXISTS %s "+
 		"(id TEXT, gridref INTEGER, featcode INTEGER, ogc_geom TEXT, "+
+		"distname TEXT, htmlname TEXT, classifica TEXT, fontheight TEXT, orientatio REAL DEFAULT 0, "+
+		"height TEXT, junctnum TEXT, roadnumber TEXT, drawlevel TEXT, override TEXT, "+
 		"minx REAL, miny REAL, maxx REAL, maxy REAL)", table))
 }
 
 // insert adds a row. The stored bounding box is the geometry's own unless
 // bbox overrides it, which lets a test tell which filter selected a row.
 func (e fakeEngine) insert(t *testing.T, table, id string, gridRef int, wkt string, bbox *geos.Box2D) {
+	t.Helper()
+
+	e.insertFeature(t, table, id, gridRef, 25014, wkt, bbox)
+}
+
+// insertFeature is insert with a chosen FEATCODE.
+func (e fakeEngine) insertFeature(t *testing.T, table, id string, gridRef, featCode int, wkt string, bbox *geos.Box2D) {
 	t.Helper()
 
 	if bbox == nil {
@@ -90,8 +101,8 @@ func (e fakeEngine) insert(t *testing.T, table, id string, gridRef int, wkt stri
 	}
 
 	e.db.MustExec(
-		fmt.Sprintf("INSERT INTO %s VALUES (?, ?, 25014, ?, ?, ?, ?, ?)", table),
-		id, gridRef, wkt, bbox.MinX, bbox.MinY, bbox.MaxX, bbox.MaxY,
+		fmt.Sprintf("INSERT INTO %s (id, gridref, featcode, ogc_geom, minx, miny, maxx, maxy) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", table),
+		id, gridRef, featCode, wkt, bbox.MinX, bbox.MinY, bbox.MaxX, bbox.MaxY,
 	)
 }
 
@@ -261,6 +272,91 @@ func TestGetRecordsDeduplicatesFeatures(t *testing.T) {
 
 			if got, want := strings.Join(recordIDs(records), ","), "only-se,shared"; got != want {
 				t.Errorf("got [%s], want [%s]", got, want)
+			}
+		})
+	}
+}
+
+// Point layers are fetched from a margin around the tile so labels near the
+// edge are drawn by both neighbouring tiles; other layers are not.
+func TestGetRecordsFetchesPointLayersWithMargin(t *testing.T) {
+	const (
+		namedPlaceLayer = "named_place"
+		// the test tile (0-100m) and its margin are both in grid square SV,
+		// sub-square 0
+		namedPlaceSV = namedPlaceLayer + "_sv"
+		buildingSV   = buildingLayer + "_sv"
+	)
+
+	for _, spatial := range []bool{false, true} {
+		t.Run(fmt.Sprintf("spatial=%v", spatial), func(t *testing.T) {
+			db := newFakeEngine(t, nil)
+			db.spatial = spatial
+
+			for _, table := range []string{namedPlaceSV, buildingSV} {
+				db.createTable(table)
+				db.insert(t, table, "inside", 0, "POINT(50 50)", nil)
+				db.insert(t, table, "just-outside", 0, "POINT(150 50)", nil)
+				db.insert(t, table, "beyond-margin", 0, fmt.Sprintf("POINT(%v 50)", 100+labelMarginMetres+500), nil)
+			}
+
+			records, err := getRecords(db, map[string][]int{"sv": {0}}, tileGeom(t), []string{namedPlaceLayer, buildingLayer})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			ids := func(layer string) string {
+				out := make([]string, 0, len(records[layer]))
+				for _, r := range records[layer] {
+					out = append(out, r.ID)
+				}
+				sort.Strings(out)
+
+				return strings.Join(out, ",")
+			}
+
+			if got, want := ids(namedPlaceLayer), "inside,just-outside"; got != want {
+				t.Errorf("point layer: got [%s], want [%s]", got, want)
+			}
+
+			if got, want := ids(buildingLayer), "inside"; got != want {
+				t.Errorf("other layer: got [%s], want [%s]", got, want)
+			}
+		})
+	}
+}
+
+// Features come back in a fixed order (FEATCODE descending, then ID) whatever
+// order the rows were stored in and the squares were visited in, so label
+// collisions are settled the same way every time.
+func TestGetRecordsSortsFeatures(t *testing.T) {
+	for _, spatial := range []bool{false, true} {
+		t.Run(fmt.Sprintf("spatial=%v", spatial), func(t *testing.T) {
+			db := newFakeEngine(t, nil)
+			db.spatial = spatial
+			db.createTable(buildingSD)
+			db.createTable(buildingSE)
+
+			db.insertFeature(t, buildingSE, "c", 1, 100, "POINT(10 10)", nil)
+			db.insertFeature(t, buildingSD, "a", 1, 100, "POINT(20 20)", nil)
+			db.insertFeature(t, buildingSE, "z", 1, 200, "POINT(30 30)", nil)
+			db.insertFeature(t, buildingSD, "b", 1, 100, "POINT(40 40)", nil)
+
+			// squares are visited in map order, so repeat to catch any that leaks
+			for range 20 {
+				records, err := getRecords(db, map[string][]int{"sd": {1}, "se": {1}}, tileGeom(t), []string{buildingLayer})
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				got := make([]string, 0, len(records[buildingLayer]))
+				for _, r := range records[buildingLayer] {
+					got = append(got, r.ID)
+				}
+
+				if strings.Join(got, ",") != "z,a,b,c" {
+					t.Fatalf("got order [%s], want [z,a,b,c]", strings.Join(got, ","))
+				}
 			}
 		})
 	}
