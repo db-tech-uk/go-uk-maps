@@ -8,7 +8,9 @@ import (
 	"go-uk-maps/makeimage/types"
 )
 
-func prepareLabel(gc *draw2dimg.GraphicContext, l *types.ImageLayer, a types.LayerArtifact, scale func(x, y float64) (float64, float64)) error {
+// namesOnly skips road numbers, for roads outside the tile that were only
+// fetched for their names.
+func prepareLabel(gc *draw2dimg.GraphicContext, l *types.ImageLayer, a types.LayerArtifact, namesOnly bool, scale func(x, y float64) (float64, float64)) error {
 	var ml types.MapLabel
 	var dataType types.DataType
 	var g *geos.Geom
@@ -111,16 +113,12 @@ func prepareLabel(gc *draw2dimg.GraphicContext, l *types.ImageLayer, a types.Lay
 			if label != "" {
 				typeFace = GetTypeFace(gc, l, a.LabelStyle.LabelTextStyle)
 
-				// build label for a name
+				// a name; drawRoadNames lays it out along the road, so it is not
+				// built (measured) here
 				ml = *mlBase
 				ml.Label = label
 				ml.LabelType = types.LABEL_NAME
 				ml.TypeFace = typeFace
-
-				err := ml.Build(scale)
-				if err != nil {
-					return err
-				}
 
 				if _, exists := l.Labels.Names[a.FeatCode]; !exists {
 					l.Labels.Names[a.FeatCode] = make(map[string]types.MapLabel)
@@ -136,7 +134,7 @@ func prepareLabel(gc *draw2dimg.GraphicContext, l *types.ImageLayer, a types.Lay
 				return err
 			}
 
-			if label != "" {
+			if label != "" && !namesOnly {
 				typeFace = GetTypeFace(gc, l, a.LabelStyle.LabelBackgroundStyle)
 
 				// build label for a number

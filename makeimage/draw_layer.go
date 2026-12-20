@@ -31,7 +31,12 @@ func drawLayer(r apitypes.TileRequest, m draw.Image, gc *draw2dimg.GraphicContex
 		},
 	}
 
-	assetsAdded, err := prepareLayerArtifacts(gc, m, &imageLayer, layerData, featCodeOrder, scale)
+	bounds, err := r.BoundsGeom()
+	if err != nil {
+		return err
+	}
+
+	assetsAdded, err := prepareLayerArtifacts(gc, m, &imageLayer, layerData, featCodeOrder, bounds.Bounds(), scale)
 	if err != nil {
 		return err
 	}

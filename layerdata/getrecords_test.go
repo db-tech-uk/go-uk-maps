@@ -126,7 +126,7 @@ func TestGetRecordsFiltersToTile(t *testing.T) {
 		},
 	})
 
-	records, err := getRecords(db, map[string][]int{"sd": {1}}, tileGeom(t), []string{buildingLayer})
+	records, err := getRecords(db, map[string][]int{"sd": {1}}, tileGeom(t), []string{buildingLayer}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +147,7 @@ func TestGetRecordsMergesSquares(t *testing.T) {
 		buildingSE: {{"b", "POINT(20 20)"}},
 	})
 
-	records, err := getRecords(db, map[string][]int{"sd": {1}, "se": {1}}, tileGeom(t), []string{buildingLayer})
+	records, err := getRecords(db, map[string][]int{"sd": {1}, "se": {1}}, tileGeom(t), []string{buildingLayer}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +167,7 @@ func TestGetRecordsMissingTableReturnsError(t *testing.T) {
 		}
 	}()
 
-	_, err := getRecords(db, map[string][]int{"sd": {1}}, tileGeom(t), []string{buildingLayer})
+	_, err := getRecords(db, map[string][]int{"sd": {1}}, tileGeom(t), []string{buildingLayer}, 1)
 	if err == nil {
 		t.Fatal("expected an error for a missing table, got nil")
 	}
@@ -182,7 +182,7 @@ func TestGetRecordsBadWKTReturnsError(t *testing.T) {
 		buildingSD: {{"broken", "NOT WKT"}},
 	})
 
-	_, err := getRecords(db, map[string][]int{"sd": {1}}, tileGeom(t), []string{buildingLayer})
+	_, err := getRecords(db, map[string][]int{"sd": {1}}, tileGeom(t), []string{buildingLayer}, 1)
 	if err == nil {
 		t.Fatal("expected an error for invalid WKT, got nil")
 	}
@@ -219,7 +219,7 @@ func TestGetRecordsUsesBoxFilter(t *testing.T) {
 	db.insert(t, buildingSD, "box-says-out", 1, inView, farAway)
 	db.insert(t, buildingSD, "plain", 1, inView, nil)
 
-	records, err := getRecords(db, map[string][]int{"sd": {1}}, tileGeom(t), []string{buildingLayer})
+	records, err := getRecords(db, map[string][]int{"sd": {1}}, tileGeom(t), []string{buildingLayer}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,7 +239,7 @@ func TestGetRecordsFallsBackToGridRef(t *testing.T) {
 	db.insert(t, buildingSD, "box-says-out", 1, inView, geos.NewBox2D(500, 500, 510, 510))
 	db.insert(t, buildingSD, "plain", 1, inView, nil)
 
-	records, err := getRecords(db, map[string][]int{"sd": {1}}, tileGeom(t), []string{buildingLayer})
+	records, err := getRecords(db, map[string][]int{"sd": {1}}, tileGeom(t), []string{buildingLayer}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -265,7 +265,7 @@ func TestGetRecordsDeduplicatesFeatures(t *testing.T) {
 			db.insert(t, buildingSE, "shared", 1, shared, nil)
 			db.insert(t, buildingSE, "only-se", 1, "POINT(5 5)", nil)
 
-			records, err := getRecords(db, map[string][]int{"sd": {1, 2}, "se": {1}}, tileGeom(t), []string{buildingLayer})
+			records, err := getRecords(db, map[string][]int{"sd": {1, 2}, "se": {1}}, tileGeom(t), []string{buildingLayer}, 1)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -297,10 +297,10 @@ func TestGetRecordsFetchesPointLayersWithMargin(t *testing.T) {
 				db.createTable(table)
 				db.insert(t, table, "inside", 0, "POINT(50 50)", nil)
 				db.insert(t, table, "just-outside", 0, "POINT(150 50)", nil)
-				db.insert(t, table, "beyond-margin", 0, fmt.Sprintf("POINT(%v 50)", 100+labelMarginMetres+500), nil)
+				db.insert(t, table, "beyond-margin", 0, fmt.Sprintf("POINT(%v 50)", 100+pointMarginMinMetres+500), nil)
 			}
 
-			records, err := getRecords(db, map[string][]int{"sv": {0}}, tileGeom(t), []string{namedPlaceLayer, buildingLayer})
+			records, err := getRecords(db, map[string][]int{"sv": {0}}, tileGeom(t), []string{namedPlaceLayer, buildingLayer}, 1)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -344,7 +344,7 @@ func TestGetRecordsSortsFeatures(t *testing.T) {
 
 			// squares are visited in map order, so repeat to catch any that leaks
 			for range 20 {
-				records, err := getRecords(db, map[string][]int{"sd": {1}, "se": {1}}, tileGeom(t), []string{buildingLayer})
+				records, err := getRecords(db, map[string][]int{"sd": {1}, "se": {1}}, tileGeom(t), []string{buildingLayer}, 1)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -357,6 +357,42 @@ func TestGetRecordsSortsFeatures(t *testing.T) {
 				if strings.Join(got, ",") != "z,a,b,c" {
 					t.Fatalf("got order [%s], want [z,a,b,c]", strings.Join(got, ","))
 				}
+			}
+		})
+	}
+}
+
+// Named roads are also fetched from a margin around the tile, for their names;
+// unnamed ones are not.
+func TestGetRecordsFetchesNamedRoadsWithMargin(t *testing.T) {
+	const roadSV = layerRoad + "_sv"
+
+	for _, spatial := range []bool{false, true} {
+		t.Run(fmt.Sprintf("spatial=%v", spatial), func(t *testing.T) {
+			db := newFakeEngine(t, nil)
+			db.spatial = spatial
+			db.createTable(roadSV)
+
+			db.insert(t, roadSV, "inside", 0, "LINESTRING(10 10,20 20)", nil)
+			db.insert(t, roadSV, "named-just-outside", 0, "LINESTRING(150 10,160 20)", nil)
+			db.insert(t, roadSV, "unnamed-just-outside", 0, "LINESTRING(150 30,160 40)", nil)
+			db.insert(t, roadSV, "named-beyond-margin", 0, "LINESTRING(1000 10,1010 20)", nil)
+			db.db.MustExec("UPDATE "+roadSV+" SET distname = ? WHERE id IN ('named-just-outside', 'named-beyond-margin')", "Mill Lane")
+
+			// 1 metre per pixel: the road-name margin is labelMarginPixels metres
+			records, err := getRecords(db, map[string][]int{"sv": {0}}, tileGeom(t), []string{layerRoad}, 1)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			ids := make([]string, 0, len(records[layerRoad]))
+			for _, r := range records[layerRoad] {
+				ids = append(ids, r.ID)
+			}
+			sort.Strings(ids)
+
+			if got, want := strings.Join(ids, ","), "inside,named-just-outside"; got != want {
+				t.Errorf("got [%s], want [%s]", got, want)
 			}
 		})
 	}
