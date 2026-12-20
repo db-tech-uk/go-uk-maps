@@ -5,7 +5,6 @@ import (
 
 	"github.com/db-tech-uk/go-geos-draw/geom"
 	"github.com/db-tech-uk/go-logger/logger"
-	"github.com/db-tech-uk/go-text/text"
 	"github.com/twpayne/go-geos"
 
 	apitypes "go-uk-maps/api/types"
@@ -97,15 +96,9 @@ func shouldBeAdded(r apitypes.TileRequest, assetsAdded types.AssetsAdded, featCo
 			return false
 		}
 
-		// check if the label will be written
-		_, err := text.GetLetterPositions(l.Label, *geom.GetPoints(l.Geometry), l.TypeFace)
-		if err != nil {
-			logger.Log(
-				logger.LVL_INTERNAL,
-				fmt.Sprintf("Name Doesnt Fit [%+v]\n", l.Label),
-			)
-			return false
-		}
+		// whether the letters fit along the line was settled, in tile pixels,
+		// when the name was placed (placeNameAlongLine), and envelope is the area
+		// they cover
 
 		g = envelope
 
