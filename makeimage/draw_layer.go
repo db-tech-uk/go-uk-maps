@@ -9,7 +9,7 @@ import (
 	"go-uk-maps/makeimage/types"
 )
 
-func drawLayer(r apitypes.TileRequest, m draw.Image, gc *draw2dimg.GraphicContext, zoom float64, layerType string, layerData []layerdata.LayerData, scale func(x, y float64) (float64, float64)) error {
+func drawLayer(r apitypes.TileRequest, m draw.Image, gc *draw2dimg.GraphicContext, zoom float64, layerType string, layerData []layerdata.LayerData, featCodeOrder *[]types.FeatCode, scale func(x, y float64) (float64, float64)) error {
 	imageLayer := types.ImageLayer{
 		LayerType: layerType,
 		Zoom:      zoom,
@@ -31,7 +31,7 @@ func drawLayer(r apitypes.TileRequest, m draw.Image, gc *draw2dimg.GraphicContex
 		},
 	}
 
-	assetsAdded, err := prepareLayerArtifacts(gc, m, &imageLayer, layerData, scale)
+	assetsAdded, err := prepareLayerArtifacts(gc, m, &imageLayer, layerData, featCodeOrder, scale)
 	if err != nil {
 		return err
 	}
@@ -41,7 +41,7 @@ func drawLayer(r apitypes.TileRequest, m draw.Image, gc *draw2dimg.GraphicContex
 		return err
 	}
 
-	err = drawLayerLabels(r, assetsAdded, gc, imageLayer.Labels, scale)
+	err = drawLayerLabels(r, assetsAdded, *featCodeOrder, gc, imageLayer.Labels, scale)
 	if err != nil {
 		return err
 	}

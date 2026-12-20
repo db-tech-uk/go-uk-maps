@@ -13,31 +13,31 @@ import (
 	"go-uk-maps/makeimage/types"
 )
 
-func drawLayerLabels(r apitypes.TileRequest, assetsAdded types.AssetsAdded, gc *draw2dimg.GraphicContext, ml types.MapLayerLabels, scale func(x, y float64) (float64, float64)) error {
+func drawLayerLabels(r apitypes.TileRequest, assetsAdded types.AssetsAdded, featCodeOrder []types.FeatCode, gc *draw2dimg.GraphicContext, ml types.MapLayerLabels, scale func(x, y float64) (float64, float64)) error {
 	for _, f := range featCodeOrder {
 		for _, key := range ml.LabelsOrder[f] {
-			err := drawLabel(r, assetsAdded, gc, ml.Labels[f][key], scale)
+			err := drawLabel(r, assetsAdded, featCodeOrder, gc, ml.Labels[f][key], scale)
 			if err != nil {
 				return err
 			}
 		}
 
 		for _, key := range ml.NamesOrder[f] {
-			err := drawLabel(r, assetsAdded, gc, ml.Names[f][key], scale)
+			err := drawLabel(r, assetsAdded, featCodeOrder, gc, ml.Names[f][key], scale)
 			if err != nil {
 				return err
 			}
 		}
 
 		for _, key := range ml.NumbersOrder[f] {
-			err := drawLabel(r, assetsAdded, gc, ml.Numbers[f][key], scale)
+			err := drawLabel(r, assetsAdded, featCodeOrder, gc, ml.Numbers[f][key], scale)
 			if err != nil {
 				return err
 			}
 		}
 
 		for _, key := range ml.PointsOrder[f] {
-			err := drawLabel(r, assetsAdded, gc, ml.Points[f][key], scale)
+			err := drawLabel(r, assetsAdded, featCodeOrder, gc, ml.Points[f][key], scale)
 			if err != nil {
 				return err
 			}
@@ -47,7 +47,7 @@ func drawLayerLabels(r apitypes.TileRequest, assetsAdded types.AssetsAdded, gc *
 	return nil
 }
 
-func drawLabel(r apitypes.TileRequest, assetsAdded types.AssetsAdded, gc *draw2dimg.GraphicContext, l types.MapLabel, scale func(x, y float64) (float64, float64)) error {
+func drawLabel(r apitypes.TileRequest, assetsAdded types.AssetsAdded, featCodeOrder []types.FeatCode, gc *draw2dimg.GraphicContext, l types.MapLabel, scale func(x, y float64) (float64, float64)) error {
 	if l.TypeFace.Face == nil {
 		l.TypeFace.Face = fonts.GetFace(gc, l.TypeFace.FontData, l.TypeFace.Size)
 	}
@@ -59,7 +59,7 @@ func drawLabel(r apitypes.TileRequest, assetsAdded types.AssetsAdded, gc *draw2d
 	switch l.LabelType {
 	case types.LABEL_POINT:
 
-		if shouldBeAdded(r, assetsAdded, l) {
+		if shouldBeAdded(r, assetsAdded, featCodeOrder, l) {
 			err := geom.DrawPoint(gc, g, l.Radius, l.FillCol, l.Thickness, l.LineCol, scale)
 			if err != nil {
 				return err
@@ -88,7 +88,7 @@ func drawLabel(r apitypes.TileRequest, assetsAdded types.AssetsAdded, gc *draw2d
 		l.TypeFace.Face = face
 		fonts.SetFont(gc, l.TypeFace)
 
-		if shouldBeAdded(r, assetsAdded, l) {
+		if shouldBeAdded(r, assetsAdded, featCodeOrder, l) {
 			glyphs, _ := text.TextAlongLine(gc, l.Label, *geom.GetPoints(g), l.TypeFace)
 
 			for _, glyph := range glyphs {
@@ -101,7 +101,7 @@ func drawLabel(r apitypes.TileRequest, assetsAdded types.AssetsAdded, gc *draw2d
 
 	case types.LABEL_NUMBER:
 
-		if shouldBeAdded(r, assetsAdded, l) {
+		if shouldBeAdded(r, assetsAdded, featCodeOrder, l) {
 			// draw the label background
 			err := l.DrawBackground(gc)
 			if err != nil {

@@ -17,11 +17,7 @@ import (
 	"go-uk-maps/makeimage/types"
 )
 
-var (
-	gctx = geos.NewContext()
-
-	featCodeOrder []types.FeatCode
-)
+var gctx = geos.NewContext()
 
 func DrawImage(r apitypes.TileRequest, layerOrder []string, layerData map[string][]layerdata.LayerData) (*image.Image, error) {
 	tileWidth := r.TileWidth
@@ -74,8 +70,13 @@ func DrawImage(r apitypes.TileRequest, layerOrder []string, layerData map[string
 	gc := draw2dimg.NewGraphicContext(m)
 	gc.SetDPI(72)
 
+	// Order in which feature codes were first seen while rendering this tile.
+	// Built per request: a package-level slice here was shared by concurrent
+	// requests (data race) and made label priority depend on render history.
+	featCodeOrder := []types.FeatCode{}
+
 	for _, layerName := range layerOrder {
-		err := drawLayer(r, m, gc, zoom, layerName, layerData[layerName], scale)
+		err := drawLayer(r, m, gc, zoom, layerName, layerData[layerName], &featCodeOrder, scale)
 		if err != nil {
 			return &tileImage, err
 		}
