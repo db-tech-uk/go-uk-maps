@@ -77,3 +77,9 @@ func (e SQLite) GetTableName(layerName, square string) string {
 func (e SQLite) GetGeomFn() string {
 	return "AsWKT"
 }
+
+// BoxFilter is not supported: the importer does not create SpatiaLite spatial
+// indexes, so SQLite tiles keep filtering by GRIDREF.
+func (e SQLite) BoxFilter(_, _, _, _ float64) (string, []any, bool) {
+	return "", nil, false
+}
