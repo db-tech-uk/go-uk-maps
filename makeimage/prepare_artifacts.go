@@ -11,7 +11,7 @@ import (
 	"go-uk-maps/makeimage/types"
 )
 
-func prepareLayerArtifacts(gc *draw2dimg.GraphicContext, m draw.Image, l *types.ImageLayer, d []layerdata.LayerData, scale func(x, y float64) (float64, float64)) (types.AssetsAdded, error) {
+func prepareLayerArtifacts(gc *draw2dimg.GraphicContext, m draw.Image, l *types.ImageLayer, d []layerdata.LayerData, featCodeOrder *[]types.FeatCode, scale func(x, y float64) (float64, float64)) (types.AssetsAdded, error) {
 	assetsAdded := make(types.AssetsAdded)
 
 	for _, ld := range d {
@@ -20,8 +20,8 @@ func prepareLayerArtifacts(gc *draw2dimg.GraphicContext, m draw.Image, l *types.
 			return types.AssetsAdded{}, err
 		}
 
-		if !containsFeat(featCodeOrder, a.FeatCode) {
-			featCodeOrder = append(featCodeOrder, a.FeatCode)
+		if !containsFeat(*featCodeOrder, a.FeatCode) {
+			*featCodeOrder = append(*featCodeOrder, a.FeatCode)
 		}
 
 		assetsAdded, err = prepareGeom(m, l, assetsAdded, a, scale)

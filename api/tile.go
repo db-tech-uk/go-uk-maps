@@ -21,7 +21,6 @@ import (
 
 func tileHandler(w http.ResponseWriter, r *http.Request) {
 	var tileRequest types.TileRequest
-	var quality int
 
 	_, err := validateRequest(&tileRequest, r)
 	if err != nil {
@@ -36,81 +35,54 @@ func tileHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	buffer := new(bytes.Buffer)
+	var contentType string
 
 	switch tileRequest.Format {
 	case "png":
-		// Write the image into the buffer
-		if err := png.Encode(buffer, *tile); err != nil {
-			msg := fmt.Sprintf("unable to encode image %v", err)
-			logger.Log(
-				logger.LVL_FATAL,
-				msg,
-			)
-			writeError(w, http.StatusInternalServerError, errors.New(msg))
-			return
-		}
-
-		// Write the response
-		if _, err := w.Write(buffer.Bytes()); err != nil {
-			msg := fmt.Sprintf("unable to write image %v", err)
-			logger.Log(
-				logger.LVL_FATAL,
-				msg,
-			)
-			writeError(w, http.StatusInternalServerError, errors.New(msg))
-			return
-		}
-
-		w.Header().Set("Content-Type", "image/png")
-		w.Header().Set("Content-Length", strconv.Itoa(len(buffer.Bytes())))
-		return
+		contentType = "image/png"
+		err = png.Encode(buffer, *tile)
 
 	default:
-		if tileRequest.Quality == 0 {
+		quality := tileRequest.Quality
+		if quality == 0 {
 			quality = 100
-		} else {
-			quality = tileRequest.Quality
 		}
 
-		opt := jpeg.Options{
-			Quality: quality,
-		}
+		contentType = "image/jpeg"
+		err = jpeg.Encode(buffer, *tile, &jpeg.Options{Quality: quality})
+	}
 
-		// Write the image into the buffer
-		err = jpeg.Encode(buffer, *tile, &opt)
-		if err != nil {
-			msg := fmt.Sprintf("unable to encode image %v", err)
-			logger.Log(
-				logger.LVL_FATAL,
-				msg,
-			)
-			writeError(w, http.StatusInternalServerError, errors.New(msg))
-			return
-		}
-
-		// Write the response
-		if _, err := w.Write(buffer.Bytes()); err != nil {
-			msg := fmt.Sprintf("unable to write image %v", err)
-			logger.Log(
-				logger.LVL_FATAL,
-				msg,
-			)
-			writeError(w, http.StatusInternalServerError, errors.New(msg))
-			return
-		}
-
-		w.Header().Set("Content-Type", "image/jpeg")
-		w.Header().Set("Content-Length", strconv.Itoa(len(buffer.Bytes())))
+	if err != nil {
+		msg := fmt.Sprintf("unable to encode image %v", err)
+		logger.Log(
+			logger.LVL_ERROR,
+			msg,
+		)
+		writeError(w, http.StatusInternalServerError, errors.New(msg))
 		return
+	}
+
+	// Headers must be set before the body is written, or they are ignored.
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Content-Length", strconv.Itoa(buffer.Len()))
+
+	// Once the body has started we can no longer change the status code,
+	// so a write failure (usually the client going away) is only logged.
+	if _, err := w.Write(buffer.Bytes()); err != nil {
+		logger.Log(
+			logger.LVL_ERROR,
+			fmt.Sprintf("unable to write image %v", err),
+		)
 	}
 }
 
 func writeError(w http.ResponseWriter, rcode int, err error) {
 	body := []byte(err.Error())
 
-	w.WriteHeader(rcode)
-	w.Header().Set("Content-Type", "application/text")
+	// Headers must be set before WriteHeader, or they are ignored.
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+	w.WriteHeader(rcode)
 
 	w.Write(body) //nolint:errcheck
 }

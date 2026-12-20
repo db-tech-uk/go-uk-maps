@@ -2,7 +2,6 @@ package layerdata
 
 import (
 	"database/sql"
-	"errors"
 	"fmt"
 	"reflect"
 
@@ -134,56 +133,15 @@ func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targe
 				fmt.Sprintf("sql %+v\n", q),
 			)
 
-			rows, err := db.GetDB(layerName).Queryx(q)
-			if errors.Is(err, sql.ErrNoRows) {
-				logger.Log(
-					logger.LVL_WARN,
-					err.Error(),
-				)
-				continue
-			}
-			defer rows.Close()
-
-			l := LayerData{}
-
-			for rows.Next() {
-				err := rows.StructScan(&l)
-				if err != nil {
-					logger.Log(
-						logger.LVL_FATAL,
-						err.Error(),
-					)
-				}
-
-				if filter {
-					polyGeom, err := geos.NewGeomFromWKT(l.WKT.String)
-					if err != nil {
-						return records, err
-					}
-					polyEnv := polyGeom.Bounds()
-
-					inView := isInView(polyEnv, targetTileGeom.Bounds())
-					if !inView {
-						continue
-					}
-
-					if simplify && sliceutils.ContainsString(layersToSimplify, layerName) {
-						l.WKT = simplifyGeom(polyGeom, filterLvl)
-					}
-
-					if reduce {
-						inView := isInView(polyEnv, targetTileGeom.Bounds())
-						if inView {
-							l.WKT = reducePoly(polyGeom, targetTileGeom)
-						}
-					}
-				}
-
-				items = append(items, l)
+			squareItems, err := queryLayerSquare(db, layerName, q, targetTileGeom)
+			if err != nil {
+				return records, fmt.Errorf("layer %s square %s: %w", layerName, square, err)
 			}
 
-			records[layerName] = items
+			items = append(items, squareItems...)
 		}
+
+		records[layerName] = items
 	}
 
 	logger.Log(
@@ -192,6 +150,57 @@ func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targe
 	)
 
 	return records, nil
+}
+
+// queryLayerSquare runs one layer/square query and returns the rows that fall
+// within the target tile. Any query, scan or iteration error is returned rather
+// than logged and ignored, and rows are closed before returning.
+func queryLayerSquare(db database.StorageEngine, layerName, q string, targetTileGeom *geos.Geom) ([]LayerData, error) {
+	rows, err := db.GetDB(layerName).Queryx(q)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	items := []LayerData{}
+	targetBounds := targetTileGeom.Bounds()
+
+	for rows.Next() {
+		// fresh struct per row so no field can carry over from the previous row
+		var l LayerData
+
+		if err := rows.StructScan(&l); err != nil {
+			return nil, err
+		}
+
+		if filter {
+			polyGeom, err := geos.NewGeomFromWKT(l.WKT.String)
+			if err != nil {
+				return nil, fmt.Errorf("id %s: %w", l.ID, err)
+			}
+			polyEnv := polyGeom.Bounds()
+
+			if !isInView(polyEnv, targetBounds) {
+				continue
+			}
+
+			if simplify && sliceutils.ContainsString(layersToSimplify, layerName) {
+				l.WKT = simplifyGeom(polyGeom, filterLvl)
+			}
+
+			if reduce {
+				l.WKT = reducePoly(polyGeom, targetTileGeom)
+			}
+		}
+
+		items = append(items, l)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return items, nil
 }
 
 // is the geometry fully or partially in view?
