@@ -8,37 +8,84 @@ import (
 )
 
 func TestTileRequestValidate(t *testing.T) {
-	control := TileRequest{
-		Location: nationalgrid.Location{
-			LatLon: nationalgrid.LatLon{
-				Lat: 1,
-				Lon: 1,
-			},
+	loc := nationalgrid.Location{
+		LatLon: nationalgrid.LatLon{
+			Lat: 1,
+			Lon: 1,
 		},
 	}
 
-	if err := control.Validate(); err != nil {
-		t.Fatal(err)
+	valid := []TileRequest{
+		// what the Go frontend sends (zoom/quality/format unset)
+		{Location: loc, TileWidth: 1920, TileHeight: 1080, Quality: 100},
+		// what the React frontend sends
+		{Location: loc, TileWidth: 600, TileHeight: 600, Zoom: 5},
+		// boundaries
+		{Location: loc, TileWidth: 1, TileHeight: MaxTileDimension, Zoom: MinZoom, Quality: MinQuality, Format: "png"},
+		{Location: loc, TileWidth: MaxTileDimension, TileHeight: 1, Zoom: MaxZoom, Quality: MaxQuality, Format: "jpeg"},
+		{Location: loc, TileWidth: 256, TileHeight: 256, Format: "jpg"},
 	}
 
-	tests := []struct {
+	for i, r := range valid {
+		if err := r.Validate(); err != nil {
+			t.Errorf("valid request %d rejected: %v", i, err)
+		}
+	}
+
+	widthErr := "TileWidth must be between 1 and 4096"
+	heightErr := "TileHeight must be between 1 and 4096"
+	zoomErr := "Zoom must be between 0.25 and 20"
+	qualityErr := "Quality must be between 1 and 100"
+	formatErr := "Format must be png or jpg"
+
+	tests := map[string]struct {
 		request TileRequest
 		errors  []string
 	}{
-		{
+		"empty": {
 			TileRequest{},
-			[]string{
-				"tile location is not defined",
-			},
+			[]string{"tile location is not defined", widthErr, heightErr},
+		},
+		"negative width": {
+			TileRequest{Location: loc, TileWidth: -1, TileHeight: 256},
+			[]string{widthErr},
+		},
+		"oversized height": {
+			TileRequest{Location: loc, TileWidth: 256, TileHeight: MaxTileDimension + 1},
+			[]string{heightErr},
+		},
+		"zoom too small": {
+			TileRequest{Location: loc, TileWidth: 256, TileHeight: 256, Zoom: 0.01},
+			[]string{zoomErr},
+		},
+		"zoom too large": {
+			TileRequest{Location: loc, TileWidth: 256, TileHeight: 256, Zoom: 1000},
+			[]string{zoomErr},
+		},
+		"negative zoom": {
+			TileRequest{Location: loc, TileWidth: 256, TileHeight: 256, Zoom: -1},
+			[]string{zoomErr},
+		},
+		"quality too high": {
+			TileRequest{Location: loc, TileWidth: 256, TileHeight: 256, Quality: 101},
+			[]string{qualityErr},
+		},
+		"negative quality": {
+			TileRequest{Location: loc, TileWidth: 256, TileHeight: 256, Quality: -5},
+			[]string{qualityErr},
+		},
+		"unknown format": {
+			TileRequest{Location: loc, TileWidth: 256, TileHeight: 256, Format: "gif"},
+			[]string{formatErr},
 		},
 	}
 
-	for _, tt := range tests {
+	for name, tt := range tests {
 		actual := tt.request.Validate()
 		expected := ErrorMsg(tt.errors)
 
 		if actual == nil || expected == nil || actual.Error() != expected.Error() {
-			t.Errorf("Failed: expected [%v], got [%v]", expected, actual)
+			t.Errorf("%s: expected [%v], got [%v]", name, expected, actual)
 		}
 	}
 }

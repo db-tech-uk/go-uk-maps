@@ -17,7 +17,7 @@ const (
 	roadNumberCirclePoints     = 10
 )
 
-func shouldBeAdded(r apitypes.TileRequest, assetsAdded types.AssetsAdded, l types.MapLabel) bool {
+func shouldBeAdded(r apitypes.TileRequest, assetsAdded types.AssetsAdded, featCodeOrder []types.FeatCode, l types.MapLabel) bool {
 	// if its a communityservices label, allow
 	if _, ok := types.CommunityServices[l.FeatCode]; ok {
 		return true
