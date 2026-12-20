@@ -5,7 +5,6 @@ import (
 
 	"github.com/db-tech-uk/go-geos-draw/geom"
 	"github.com/db-tech-uk/go-logger/logger"
-	"github.com/db-tech-uk/go-text/text"
 	"github.com/twpayne/go-geos"
 
 	apitypes "go-uk-maps/api/types"
@@ -78,36 +77,8 @@ func shouldBeAdded(r apitypes.TileRequest, assetsAdded types.AssetsAdded, featCo
 		}
 
 	case types.LABEL_NAME:
-
-		// if fully visible
-		if !IsFullyVisible(envelope, r.TileGeom) {
-			logger.Log(
-				logger.LVL_INTERNAL,
-				fmt.Sprintf("%v Not Fully Visible [%+v]\n", l.LabelType.String(), l.Label),
-			)
-			return false
-		}
-
-		// has already been added
-		if _, exists := assetsAdded[l.FeatCode][l.LabelType][l.Label]; exists {
-			logger.Log(
-				logger.LVL_INTERNAL,
-				fmt.Sprintf("%v Already Added [%+v]\n", l.LabelType.String(), l.Label),
-			)
-			return false
-		}
-
-		// check if the label will be written
-		_, err := text.GetLetterPositions(l.Label, *geom.GetPoints(l.Geometry), l.TypeFace)
-		if err != nil {
-			logger.Log(
-				logger.LVL_INTERNAL,
-				fmt.Sprintf("Name Doesnt Fit [%+v]\n", l.Label),
-			)
-			return false
-		}
-
-		g = envelope
+		// road names are decided in drawRoadName, not here
+		return false
 
 	case types.LABEL_POINT:
 
