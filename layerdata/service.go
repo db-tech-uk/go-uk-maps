@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -103,15 +104,78 @@ func GetLayerData(db database.StorageEngine, r types.TileRequest) ([]string, map
 	return layersToLoad, records, nil
 }
 
+// labelMarginMetres is how far beyond the tile point features are fetched.
+//
+// Labels, dots and icons are drawn centred on their point and can run past the
+// tile edge. If a tile only fetched points inside itself, a label whose point is
+// in one tile would be cut off at the edge and its neighbour would draw none of
+// it. Fetching a margin lets both tiles draw the same label at the same map
+// position, each painting its own part. Label sizes scale with zoom exactly as
+// metres-per-pixel shrinks (both by Zoom), so a label's ground size is fixed and
+// the margin can be in metres. The largest place names (16px at zoom 1, about
+// 10m per pixel) are well under 1km from centre to edge; the rest of the margin
+// lets neighbouring tiles see mostly the same nearby labels, so their collision
+// decisions agree.
+const labelMarginMetres = 2000.0
+
+// pointLayers hold point features drawn as labels, dots or icons.
+var pointLayers = map[string]bool{
+	layerFunctionalSite:   true,
+	layerMotorwayJunction: true,
+	layerNamedPlace:       true,
+	layerRailwayStation:   true,
+	layerRoundabout:       true,
+	layerSpotHeight:       true,
+}
+
+// fetchArea is the box a layer is fetched for, with the grid squares it
+// touches and the engine's filter for it.
+type fetchArea struct {
+	geom    *geos.Geom
+	squares map[string][]int
+	boxCond string
+	boxArgs []any
+	useBox  bool
+}
+
+func newFetchArea(db database.StorageEngine, g *geos.Geom, squares map[string][]int) fetchArea {
+	box := g.Bounds()
+
+	// Prefer the spatial index: fetch only rows whose bounding box meets the
+	// area, rather than every row in each 10km sub-square it touches.
+	cond, args, ok := db.BoxFilter(box.MinX, box.MinY, box.MaxX, box.MaxY)
+
+	return fetchArea{geom: g, squares: squares, boxCond: cond, boxArgs: args, useBox: ok}
+}
+
+// expandedArea is the tile grown by labelMarginMetres on every side.
+func expandedArea(db database.StorageEngine, tile *geos.Geom) fetchArea {
+	b := tile.Bounds()
+	grown := geos.NewBox2D(b.MinX-labelMarginMetres, b.MinY-labelMarginMetres, b.MaxX+labelMarginMetres, b.MaxY+labelMarginMetres)
+
+	return newFetchArea(
+		db,
+		geos.NewGeomFromBounds(grown.MinX, grown.MinY, grown.MaxX, grown.MaxY),
+		nationalgrid.GetSubSquares(grown),
+	)
+}
+
 func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targetTileGeom *geos.Geom, layersToLoad []string) (map[string][]LayerData, error) {
 	records := make(map[string][]LayerData)
 
-	// Prefer the spatial index: fetch only rows whose bounding box meets the
-	// tile, rather than every row in each 10km sub-square the tile touches.
-	box := targetTileGeom.Bounds()
-	boxCond, boxArgs, useBox := db.BoxFilter(box.MinX, box.MinY, box.MaxX, box.MaxY)
+	tileArea := newFetchArea(db, targetTileGeom, subSquaresMap)
+	var pointArea *fetchArea
 
 	for _, layerName := range layersToLoad {
+		area := tileArea
+		if pointLayers[layerName] {
+			if pointArea == nil {
+				a := expandedArea(db, targetTileGeom)
+				pointArea = &a
+			}
+			area = *pointArea
+		}
+
 		items := []LayerData{}
 
 		// The importer stores a feature once per 10km sub-square it touches
@@ -126,13 +190,13 @@ func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targe
 
 		fields, orderBy := getDBParams(layerName, db.GetGeomFn())
 
-		for square, subSquares := range subSquaresMap {
+		for square, subSquares := range area.squares {
 			var where string
 			var args []any
 
-			if useBox {
-				where = "WHERE " + boxCond
-				args = boxArgs
+			if area.useBox {
+				where = "WHERE " + area.boxCond
+				args = area.boxArgs
 			} else {
 				where = gridRefWhere(subSquares)
 			}
@@ -145,7 +209,7 @@ func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targe
 				fmt.Sprintf("sql %+v %v\n", q, args),
 			)
 
-			squareItems, err := queryLayerSquare(conn, layerName, q, args, targetTileGeom)
+			squareItems, err := queryLayerSquare(conn, layerName, q, args, area.geom)
 			if err != nil {
 				return records, fmt.Errorf("layer %s square %s: %w", layerName, square, err)
 			}
@@ -159,6 +223,7 @@ func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targe
 			}
 		}
 
+		sortFeatures(items)
 		records[layerName] = items
 	}
 
@@ -168,6 +233,21 @@ func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targe
 	)
 
 	return records, nil
+}
+
+// sortFeatures puts a layer's features in a fixed order: FEATCODE descending,
+// as the queries ask for, then ID. Rows arrive in no fixed order within a
+// FEATCODE, and squares are visited in map order; label collisions are settled
+// first come, first served, so without a fixed order neighbouring tiles (or the
+// same tile twice) could keep different labels where they overlap.
+func sortFeatures(items []LayerData) {
+	sort.SliceStable(items, func(i, j int) bool {
+		if items[i].FEATCODE != items[j].FEATCODE {
+			return items[i].FEATCODE > items[j].FEATCODE
+		}
+
+		return items[i].ID < items[j].ID
+	})
 }
 
 // gridRefWhere selects the given 10km sub-squares of a 100km square table.
@@ -264,40 +344,40 @@ func getDBParams(layerType, geomFn string) (string, string) {
 	var fields, orderBy string
 
 	switch layerType {
-	case "administrative_boundary",
-		"building",
-		"electricity_transmission_line",
-		"foreshore",
-		"glasshouse",
-		"ornament",
-		"railway_tunnel",
-		"road_tunnel",
-		"surface_water_area",
-		"surface_water_line",
-		"tidal_water",
-		"woodland":
+	case layerAdministrativeBoundary,
+		layerBuilding,
+		layerElectricityTransmissionLine,
+		layerForeshore,
+		layerGlasshouse,
+		layerOrnament,
+		layerRailwayTunnel,
+		layerRoadTunnel,
+		layerSurfaceWaterArea,
+		layerSurfaceWaterLine,
+		layerTidalWater,
+		layerWoodland:
 		fields = fmt.Sprintf("id, featcode, %s(ogc_geom) AS wkt", geomFn)
 
-	case "railway_track",
-		"roundabout",
-		"tidal_boundary":
+	case layerRailwayTrack,
+		layerRoundabout,
+		layerTidalBoundary:
 		fields = fmt.Sprintf("id, classifica, featcode, %s(ogc_geom) AS wkt", geomFn)
 
-	case "functional_site",
-		"railway_station":
+	case layerFunctionalSite,
+		layerRailwayStation:
 		fields = fmt.Sprintf("id, distname, classifica, featcode, %s(ogc_geom) AS wkt", geomFn)
 
-	case "motorway_junction":
+	case layerMotorwayJunction:
 		fields = fmt.Sprintf("id, junctnum, featcode, %s(ogc_geom) AS wkt", geomFn)
 
-	case "named_place":
+	case layerNamedPlace:
 		fields = fmt.Sprintf("id, distname, htmlname, classifica, fontheight, orientatio, featcode, %s(ogc_geom) AS wkt", geomFn)
 		// orderBy = "ORDER BY FIELD(fontheight, 'Large', 'Medium', 'Small')"
 
-	case "road":
+	case layerRoad:
 		fields = fmt.Sprintf("id, distname, roadnumber, classifica, drawlevel, override, featcode, %s(ogc_geom) AS wkt", geomFn)
 
-	case "spot_height":
+	case layerSpotHeight:
 		fields = fmt.Sprintf("id, height, featcode, %s(ogc_geom) AS wkt", geomFn)
 
 	default:
