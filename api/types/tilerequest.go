@@ -1,6 +1,7 @@
 package types
 
 import (
+	"fmt"
 	"reflect"
 
 	"github.com/db-tech-uk/go-geos-draw/geom"
@@ -19,11 +20,46 @@ type TileRequest struct {
 	TileGeom   *geos.Geom
 }
 
+// Request limits. The tile image is allocated at TileWidth x TileHeight pixels,
+// and Zoom scales both the ground area fetched from the database and the size of
+// icons and fonts, so unbounded values let a single request exhaust memory/CPU.
+const (
+	MaxTileDimension = 4096
+	MinZoom          = 0.25
+	MaxZoom          = 20.0
+	MinQuality       = 1
+	MaxQuality       = 100
+)
+
 func (r TileRequest) Validate() error {
 	var errorList []string
 
 	if !r.LocationIsValid() {
 		errorList = append(errorList, "tile location is not defined")
+	}
+
+	if r.TileWidth <= 0 || r.TileWidth > MaxTileDimension {
+		errorList = append(errorList, fmt.Sprintf("TileWidth must be between 1 and %d", MaxTileDimension))
+	}
+
+	if r.TileHeight <= 0 || r.TileHeight > MaxTileDimension {
+		errorList = append(errorList, fmt.Sprintf("TileHeight must be between 1 and %d", MaxTileDimension))
+	}
+
+	// 0 means "not set" and defaults to 1
+	if r.Zoom != 0 && (r.Zoom < MinZoom || r.Zoom > MaxZoom) {
+		errorList = append(errorList, fmt.Sprintf("Zoom must be between %v and %v", MinZoom, MaxZoom))
+	}
+
+	// 0 means "not set" and defaults to 100
+	if r.Quality != 0 && (r.Quality < MinQuality || r.Quality > MaxQuality) {
+		errorList = append(errorList, fmt.Sprintf("Quality must be between %d and %d", MinQuality, MaxQuality))
+	}
+
+	switch r.Format {
+	case "", "png", "jpg", "jpeg":
+	default:
+		errorList = append(errorList, "Format must be png or jpg")
 	}
 
 	return ErrorMsg(errorList)
