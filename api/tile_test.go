@@ -18,7 +18,7 @@ func TestTileHandlerValidationErrorHeaders(t *testing.T) {
 
 	for name, body := range tests {
 		t.Run(name, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", strings.NewReader(body))
 			rec := httptest.NewRecorder()
 
 			tileHandler(rec, req)

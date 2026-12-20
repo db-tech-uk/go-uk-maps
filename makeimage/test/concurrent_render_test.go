@@ -29,7 +29,7 @@ func TestDrawImageConcurrent(t *testing.T) {
 
 	r := apitypes.TileRequest{
 		Location: nationalgrid.Location{
-			Type:   "OSGB36",
+			Type:   nationalgrid.OSGB36.String(),
 			LatLon: nationalgrid.LatLon{Lat: cx, Lon: cy},
 		},
 		TileWidth:  256,
@@ -72,11 +72,17 @@ func TestDrawImageConcurrent(t *testing.T) {
 		})
 	}
 
-	layerOrder := []string{"building", "road", "spot_height"}
+	const (
+		buildingLayer = "building"
+		roadLayer     = "road"
+		heightLayer   = "spot_height"
+	)
+
+	layerOrder := []string{buildingLayer, roadLayer, heightLayer}
 	layerData := map[string][]layerdata.LayerData{
-		"building":    buildings,
-		"road":        roads,
-		"spot_height": heights,
+		buildingLayer: buildings,
+		roadLayer:     roads,
+		heightLayer:   heights,
 	}
 
 	var wg sync.WaitGroup
