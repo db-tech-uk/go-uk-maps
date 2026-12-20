@@ -14,7 +14,7 @@ func GetTypeFace(gc *draw2dimg.GraphicContext, l *types.ImageLayer, t types.Text
 	var fontDataStyle draw2d.FontStyle
 
 	fontName := t.FontName
-	fontSize := t.Size * l.Zoom
+	fontSize := t.Size * types.TextScale(l.Zoom)
 	fillCol := t.Color
 
 	switch fontName {
@@ -36,12 +36,12 @@ func GetTypeFace(gc *draw2dimg.GraphicContext, l *types.ImageLayer, t types.Text
 		Color: fillCol,
 		StrokeStyle: draw2d.StrokeStyle{
 			Color: t.Stroke.Color,
-			Width: t.Stroke.Width * l.Zoom,
+			Width: t.Stroke.Width * types.TextScale(l.Zoom),
 		},
 		BackgroundColor: t.BgCol,
 		BackgroundStrokeStyle: draw2d.StrokeStyle{
 			Color: t.BgStroke.Color,
-			Width: t.BgStroke.Width * l.Zoom,
+			Width: t.BgStroke.Width * types.TextScale(l.Zoom),
 		},
 		Spacing:  fontSpacing,
 		FontData: fontData,
