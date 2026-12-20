@@ -55,7 +55,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"bold",
 			colours.Darkblue,
-			8,
+			4.75,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -91,7 +91,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"bold",
 			colours.Darkteal,
-			9,
+			4.75,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -109,7 +109,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"bold",
 			colours.Darkpink,
-			9,
+			4.75,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -127,7 +127,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"bold",
 			colours.Darkorange,
-			9,
+			4.75,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -145,7 +145,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"regular",
 			colours.Lightgrey,
-			7,
+			4.25,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.5},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -163,7 +163,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"bold",
 			colours.Lightgrey,
-			8,
+			4.25,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -181,7 +181,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"bold",
 			colours.Lightgrey,
-			8,
+			4.25,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -199,7 +199,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"bold",
 			colours.Lightgrey,
-			8,
+			4.25,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -290,7 +290,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"bold",
 			colours.Darkgrey,
-			12,
+			10.25,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -308,7 +308,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"bold",
 			colours.Darkgrey,
-			16,
+			13.75,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
