@@ -13,6 +13,10 @@ import (
 type PgSQL struct {
 	config Config
 	DB     *sqlx.DB
+
+	// spatial is set at Connect when every layer table has an SRID-tagged,
+	// spatially indexed ogc_geom column (see detectSpatialSchema).
+	spatial bool
 }
 
 func (e *PgSQL) Connect() error {
@@ -49,6 +53,7 @@ func (e *PgSQL) Connect() error {
 
 	// Attach
 	e.DB = db
+	e.spatial = detectSpatialSchema(db, "PgSQL", pgsqlSpatialSchemaQuery)
 
 	return nil
 }
@@ -67,4 +72,16 @@ func (e PgSQL) GetTableName(layerName, square string) string {
 
 func (e PgSQL) GetGeomFn() string {
 	return "ST_AsText"
+}
+
+// BoxFilter uses the && bounding-box operator, which PostGIS answers from the
+// GiST index.
+func (e PgSQL) BoxFilter(minX, minY, maxX, maxY float64) (string, []any, bool) {
+	if !e.spatial {
+		return "", nil, false
+	}
+
+	cond := fmt.Sprintf("ogc_geom && ST_MakeEnvelope(?, ?, ?, ?, %d)", SRID)
+
+	return cond, []any{minX, minY, maxX, maxY}, true
 }

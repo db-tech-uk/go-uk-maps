@@ -4,10 +4,13 @@ import (
 	"database/sql"
 	"fmt"
 	"reflect"
+	"strconv"
+	"strings"
 
 	"github.com/db-tech-uk/go-logger/logger"
 	"github.com/db-tech-uk/go-nationalgrid"
 	"github.com/db-tech-uk/go-utils/sliceutils"
+	"github.com/jmoiron/sqlx"
 	"github.com/twpayne/go-geos"
 
 	"go-uk-maps/api/types"
@@ -103,8 +106,18 @@ func GetLayerData(db database.StorageEngine, r types.TileRequest) ([]string, map
 func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targetTileGeom *geos.Geom, layersToLoad []string) (map[string][]LayerData, error) {
 	records := make(map[string][]LayerData)
 
+	// Prefer the spatial index: fetch only rows whose bounding box meets the
+	// tile, rather than every row in each 10km sub-square the tile touches.
+	box := targetTileGeom.Bounds()
+	boxCond, boxArgs, useBox := db.BoxFilter(box.MinX, box.MinY, box.MaxX, box.MaxY)
+
 	for _, layerName := range layersToLoad {
 		items := []LayerData{}
+
+		// The importer stores a feature once per 10km sub-square it touches
+		// (and once per 100km square table), so the same feature can come back
+		// several times; keep the first copy only.
+		seen := make(map[string]struct{})
 
 		logger.Log(
 			logger.LVL_INTERNAL,
@@ -114,31 +127,36 @@ func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targe
 		fields, orderBy := getDBParams(layerName, db.GetGeomFn())
 
 		for square, subSquares := range subSquaresMap {
-			where := "WHERE GRIDREF IN ("
-			numSubSquares := len(subSquares) - 1
+			var where string
+			var args []any
 
-			for i, subSquare := range subSquares {
-				tpl := "%v,"
-				if i == numSubSquares {
-					tpl = "%v"
-				}
-				where += fmt.Sprintf(tpl, subSquare)
+			if useBox {
+				where = "WHERE " + boxCond
+				args = boxArgs
+			} else {
+				where = gridRefWhere(subSquares)
 			}
-			where += ") "
 
-			q := fmt.Sprintf("SELECT %s FROM %s %s %s", fields, db.GetTableName(layerName, square), where, orderBy)
+			conn := db.GetDB(layerName)
+			q := conn.Rebind(fmt.Sprintf("SELECT %s FROM %s %s %s", fields, db.GetTableName(layerName, square), where, orderBy))
 
 			logger.Log(
 				logger.LVL_INTERNAL,
-				fmt.Sprintf("sql %+v\n", q),
+				fmt.Sprintf("sql %+v %v\n", q, args),
 			)
 
-			squareItems, err := queryLayerSquare(db, layerName, q, targetTileGeom)
+			squareItems, err := queryLayerSquare(conn, layerName, q, args, targetTileGeom)
 			if err != nil {
 				return records, fmt.Errorf("layer %s square %s: %w", layerName, square, err)
 			}
 
-			items = append(items, squareItems...)
+			for _, item := range squareItems {
+				if _, dup := seen[item.ID]; dup {
+					continue
+				}
+				seen[item.ID] = struct{}{}
+				items = append(items, item)
+			}
 		}
 
 		records[layerName] = items
@@ -152,11 +170,22 @@ func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targe
 	return records, nil
 }
 
+// gridRefWhere selects the given 10km sub-squares of a 100km square table.
+// Used when the engine cannot filter by bounding box.
+func gridRefWhere(subSquares []int) string {
+	refs := make([]string, len(subSquares))
+	for i, subSquare := range subSquares {
+		refs[i] = strconv.Itoa(subSquare)
+	}
+
+	return "WHERE GRIDREF IN (" + strings.Join(refs, ",") + ")"
+}
+
 // queryLayerSquare runs one layer/square query and returns the rows that fall
 // within the target tile. Any query, scan or iteration error is returned rather
 // than logged and ignored, and rows are closed before returning.
-func queryLayerSquare(db database.StorageEngine, layerName, q string, targetTileGeom *geos.Geom) ([]LayerData, error) {
-	rows, err := db.GetDB(layerName).Queryx(q)
+func queryLayerSquare(conn *sqlx.DB, layerName, q string, args []any, targetTileGeom *geos.Geom) ([]LayerData, error) {
+	rows, err := conn.Queryx(q, args...)
 	if err != nil {
 		return nil, err
 	}
