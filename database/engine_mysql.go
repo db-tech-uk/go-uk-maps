@@ -12,6 +12,10 @@ import (
 type MySQL struct {
 	config Config
 	DB     *sqlx.DB
+
+	// spatial is set at Connect when every layer table has an SRID-tagged,
+	// spatially indexed ogc_geom column (see detectSpatialSchema).
+	spatial bool
 }
 
 func (e *MySQL) Connect() error {
@@ -48,6 +52,7 @@ func (e *MySQL) Connect() error {
 
 	// Attach
 	e.DB = db
+	e.spatial = detectSpatialSchema(db, "MySQL", mysqlSpatialSchemaQuery)
 
 	return nil
 }
@@ -66,4 +71,15 @@ func (e MySQL) GetTableName(layerName, square string) string {
 
 func (e MySQL) GetGeomFn() string {
 	return "ST_AsWKT"
+}
+
+// BoxFilter uses MBRIntersects, which MySQL answers from the SPATIAL index.
+func (e MySQL) BoxFilter(minX, minY, maxX, maxY float64) (string, []any, bool) {
+	if !e.spatial {
+		return "", nil, false
+	}
+
+	cond := fmt.Sprintf("MBRIntersects(ogc_geom, ST_GeomFromText(?, %d))", SRID)
+
+	return cond, []any{boxWKT(minX, minY, maxX, maxY)}, true
 }

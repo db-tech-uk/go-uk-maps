@@ -59,9 +59,9 @@ func main() {
 		StorageFolder: dbfolder,
 		Timeout:       dbtimeout,
 	}
-	db := database.Start(dbConfig)
 
-	// Start our logger
+	// Start our logger before anything logs: until logger.Start runs, ERROR and
+	// FATAL messages block forever on a nil channel and the rest are dropped.
 	var vbs logger.LogLvl
 	switch {
 	case vvv:
@@ -72,6 +72,8 @@ func main() {
 		vbs = logger.LVL_APP
 	}
 	logger.Start(vbs)
+
+	db := database.Start(dbConfig)
 
 	// Start our api
 	api.HttpPort = httpport
