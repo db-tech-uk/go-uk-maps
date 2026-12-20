@@ -23,6 +23,15 @@ func (e fakeEngine) GetGeomFn() string                    { return "" }
 func (e fakeEngine) GetDB(string) *sqlx.DB                { return e.db }
 func (e fakeEngine) GetTableName(layer, sq string) string { return layer + "_" + sq }
 
+const (
+	// buildingLayer is the layer every test reads; buildingSD and buildingSE
+	// are its tables for grid squares "sd" and "se" (fakeEngine.GetTableName
+	// joins layer and square with "_").
+	buildingLayer = "building"
+	buildingSD    = buildingLayer + "_sd"
+	buildingSE    = buildingLayer + "_se"
+)
+
 func newFakeEngine(t *testing.T, rows map[string][][2]string) fakeEngine {
 	t.Helper()
 
@@ -57,20 +66,20 @@ func tileGeom(t *testing.T) *geos.Geom {
 
 func TestGetRecordsFiltersToTile(t *testing.T) {
 	db := newFakeEngine(t, map[string][][2]string{
-		"building_sd": {
+		buildingSD: {
 			{"in", "POLYGON((10 10,20 10,20 20,10 20,10 10))"},
 			{"straddles", "POLYGON((90 90,110 90,110 110,90 110,90 90))"},
 			{"out", "POLYGON((500 500,510 500,510 510,500 510,500 500))"},
 		},
 	})
 
-	records, err := getRecords(db, map[string][]int{"sd": {1}}, tileGeom(t), []string{"building"})
+	records, err := getRecords(db, map[string][]int{"sd": {1}}, tileGeom(t), []string{buildingLayer})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	var ids []string
-	for _, r := range records["building"] {
+	ids := make([]string, 0, len(records[buildingLayer]))
+	for _, r := range records[buildingLayer] {
 		ids = append(ids, r.ID)
 	}
 
@@ -81,16 +90,16 @@ func TestGetRecordsFiltersToTile(t *testing.T) {
 
 func TestGetRecordsMergesSquares(t *testing.T) {
 	db := newFakeEngine(t, map[string][][2]string{
-		"building_sd": {{"a", "POINT(10 10)"}},
-		"building_se": {{"b", "POINT(20 20)"}},
+		buildingSD: {{"a", "POINT(10 10)"}},
+		buildingSE: {{"b", "POINT(20 20)"}},
 	})
 
-	records, err := getRecords(db, map[string][]int{"sd": {1}, "se": {1}}, tileGeom(t), []string{"building"})
+	records, err := getRecords(db, map[string][]int{"sd": {1}, "se": {1}}, tileGeom(t), []string{buildingLayer})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if n := len(records["building"]); n != 2 {
+	if n := len(records[buildingLayer]); n != 2 {
 		t.Errorf("expected rows from both squares (2), got %d", n)
 	}
 }
@@ -105,7 +114,7 @@ func TestGetRecordsMissingTableReturnsError(t *testing.T) {
 		}
 	}()
 
-	_, err := getRecords(db, map[string][]int{"sd": {1}}, tileGeom(t), []string{"building"})
+	_, err := getRecords(db, map[string][]int{"sd": {1}}, tileGeom(t), []string{buildingLayer})
 	if err == nil {
 		t.Fatal("expected an error for a missing table, got nil")
 	}
@@ -117,10 +126,10 @@ func TestGetRecordsMissingTableReturnsError(t *testing.T) {
 
 func TestGetRecordsBadWKTReturnsError(t *testing.T) {
 	db := newFakeEngine(t, map[string][][2]string{
-		"building_sd": {{"broken", "NOT WKT"}},
+		buildingSD: {{"broken", "NOT WKT"}},
 	})
 
-	_, err := getRecords(db, map[string][]int{"sd": {1}}, tileGeom(t), []string{"building"})
+	_, err := getRecords(db, map[string][]int{"sd": {1}}, tileGeom(t), []string{buildingLayer})
 	if err == nil {
 		t.Fatal("expected an error for invalid WKT, got nil")
 	}
