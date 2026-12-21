@@ -10,6 +10,7 @@ import (
 	"github.com/twpayne/go-geos"
 	"golang.org/x/image/draw"
 
+	"go-uk-maps/colours"
 	"go-uk-maps/makeimage/types"
 )
 
@@ -57,6 +58,7 @@ func prepareGeom(m draw.Image, l *types.ImageLayer, assetsAdded types.AssetsAdde
 			Geometry:  geos.NewGeomFromBounds(x-iconWidth/2, y-iconHeight/2, x+iconWidth/2, y+iconHeight/2),
 		}
 	} else {
+		lineScale := types.LineScale(l.Zoom)
 		mg := types.MapGeom{
 			ID:          a.ID,
 			LayerType:   a.LayerType,
@@ -65,9 +67,11 @@ func prepareGeom(m draw.Image, l *types.ImageLayer, assetsAdded types.AssetsAdde
 			FeatCode:    featCode,
 			LineCol:     a.ShapeType.LineCol,
 			FillCol:     a.ShapeType.FillCol,
-			Radius:      a.RenderType.DotRadius * l.Zoom,
-			Thickness:   a.RenderType.LineThickness * l.Zoom,
-			StrokeWidth: a.RenderType.StrokeWidth * l.Zoom,
+			Radius:      a.RenderType.DotRadius * lineScale,
+			Thickness:   a.RenderType.LineThickness * lineScale,
+			StrokeWidth: a.RenderType.StrokeWidth * lineScale,
+			CentreWidth: types.CentreLines[a.ShapeType.RenderType] * lineScale,
+			CentreCol:   colours.White,
 		}
 
 		switch gtype {

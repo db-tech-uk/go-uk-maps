@@ -94,4 +94,8 @@ type MapGeom struct {
 	Radius      float64
 	Thickness   float64
 	StrokeWidth float64
+
+	// a line down the middle of the road, drawn over its fill; none if 0
+	CentreWidth float64
+	CentreCol   color.RGBA
 }
