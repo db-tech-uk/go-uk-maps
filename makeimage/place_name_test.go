@@ -52,7 +52,7 @@ func tileScale(originX float64) func(x, y float64) (float64, float64) {
 }
 
 func TestTextScale(t *testing.T) {
-	tests := map[float64]float64{1: 2, 4: 4, 16: 8, 0: 2}
+	tests := map[float64]float64{1: 1, 4: 4, 16: 16, 0: 1}
 
 	for zoom, want := range tests {
 		if got := types.TextScale(zoom); math.Abs(got-want) > 1e-9 {
@@ -333,14 +333,16 @@ func TestDecideLabelsRoadNumberRepeats(t *testing.T) {
 		return testLabel{id, text, fmt.Sprintf("LINESTRING(%v 100,%v 100)", x-20, x+20), types.LABEL_NUMBER, types.FEAT_A_ROAD, ""}
 	}
 
-	// at 1 metre per pixel, road number cells are 300 map units wide
+	// at 1 metre per pixel, road number cells are roadNumberCellPixels map
+	// units wide
+	edge := roadNumberCellPixels
 	tests := map[string]struct {
 		labels []testLabel
 		want   int
 	}{
 		"same number, same cell":               {[]testLabel{number("a", "A58", 50), number("b", "A58", 250)}, 1},
-		"same number, next cell":               {[]testLabel{number("a", "A58", 150), number("b", "A58", 450)}, 2},
-		"same number, next cell but too close": {[]testLabel{number("a", "A58", 280), number("b", "A58", 320)}, 1},
+		"same number, next cell":               {[]testLabel{number("a", "A58", edge-150), number("b", "A58", edge+150)}, 2},
+		"same number, next cell but too close": {[]testLabel{number("a", "A58", edge-20), number("b", "A58", edge+20)}, 1},
 		"different numbers too close":          {[]testLabel{number("a", "A58", 100), number("b", "B6222", 180)}, 1},
 		"different numbers far enough apart":   {[]testLabel{number("a", "A58", 100), number("b", "B6222", 220)}, 2},
 	}

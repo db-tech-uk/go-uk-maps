@@ -141,6 +141,31 @@ func (d LabelDrawing) translate(dx, dy float64) LabelDrawing {
 	return out
 }
 
+// scale is the drawing scaled by k about the origin: positions, text sizes
+// and line widths, as the whole map scales from one zoom to another.
+func (d LabelDrawing) scale(k float64) LabelDrawing {
+	out := LabelDrawing{Font: d.Font}
+	out.Font.Size *= k
+	out.Font.StrokeWidth *= k
+
+	if d.Box != nil {
+		box := *d.Box
+		box.Width *= k
+		box.Ring = make([][2]float64, len(d.Box.Ring))
+		for i, p := range d.Box.Ring {
+			box.Ring[i] = [2]float64{p[0] * k, p[1] * k}
+		}
+		out.Box = &box
+	}
+
+	out.Texts = make([]LabelText, len(d.Texts))
+	for i, t := range d.Texts {
+		out.Texts[i] = LabelText{X: t.X * k, Y: t.Y * k, Rotation: t.Rotation, Text: t.Text}
+	}
+
+	return out
+}
+
 // draw draws the label: its box, then its text.
 func (d LabelDrawing) draw(gc *draw2dimg.GraphicContext) error {
 	if d.Box != nil && len(d.Box.Ring) > 2 {

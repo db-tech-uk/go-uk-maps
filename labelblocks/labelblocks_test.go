@@ -165,7 +165,7 @@ func TestLabelsReachingBox(t *testing.T) {
 	s := testService(fakeDecide)
 
 	// a box inside block (0,0), not reaching its label in the middle
-	got, err := s.Labels(1, 0, 0, 100, 100)
+	got, err := s.Labels(LabelZoom, 0, 0, 100, 100)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,7 +174,7 @@ func TestLabelsReachingBox(t *testing.T) {
 	}
 
 	// a box over the middle of block (0,0) and of (1,0)
-	got, err = s.Labels(1, 500, 500, BlockPixels+530, 530)
+	got, err = s.Labels(LabelZoom, 500, 500, BlockPixels+530, 530)
 	if err != nil {
 		t.Fatal(err)
 	}

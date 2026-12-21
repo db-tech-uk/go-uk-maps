@@ -142,17 +142,32 @@ func (p placedLabel) stored(dx, dy float64) StoredLabel {
 	}
 }
 
-// drawStoredLabels draws the stored labels that reach the tile.
-func drawStoredLabels(r apitypes.TileRequest, gc *draw2dimg.GraphicContext, stored []StoredLabel) error {
+// drawStoredLabels draws the stored labels that reach the tile. They were
+// decided at labelZoom (global pixels at that zoom): the map, labels and all,
+// scales by the ratio of the zooms.
+func drawStoredLabels(r apitypes.TileRequest, gc *draw2dimg.GraphicContext, stored []StoredLabel, labelZoom float64) error {
 	ox, oy, _ := LabelOrigin(r)
 	tile := geos.NewGeomFromBounds(0, 0, r.TileWidth, r.TileHeight)
 
+	k := 1.0
+	if labelZoom > 0 && r.Zoom > 0 {
+		k = r.Zoom / labelZoom
+	}
+
 	for _, s := range stored {
-		if len(s.Footprint) < 4 || !ringPolygon(s.Footprint, -ox, -oy).Intersects(tile) {
+		if len(s.Footprint) < 4 {
 			continue
 		}
 
-		if err := s.Drawing.translate(-ox, -oy).draw(gc); err != nil {
+		ring := make([][2]float64, len(s.Footprint))
+		for i, p := range s.Footprint {
+			ring[i] = [2]float64{p[0] * k, p[1] * k}
+		}
+		if !ringPolygon(ring, -ox, -oy).Intersects(tile) {
+			continue
+		}
+
+		if err := s.Drawing.scale(k).translate(-ox, -oy).draw(gc); err != nil {
 			return err
 		}
 	}

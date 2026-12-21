@@ -56,7 +56,7 @@ func TestEnvelope(t *testing.T) {
 				{
 					name:             "Spotland Road",
 					wkt:              "LINESTRING(388603.3400000000256114 413816.2299999999813735, 388662.0000000000000000 413776.0000000000000000, 388682.0000000000000000 413767.0000000000000000, 388697.9799999999813735 413767.5700000000069849)",
-					expectedEnvelope: "POLYGON ((219.90546875 262.4296875, 380.09453125 262.4296875, 380.09453125 337.5703125, 219.90546875 337.5703125, 219.90546875 262.4296875))", // text scales with types.TextScale(zoom)
+					expectedEnvelope: "POLYGON ((228.37 266.4, 371.63 266.4, 371.63 333.6, 228.37 333.6, 228.37 266.4))", // text scales with types.TextScale(zoom)
 				},
 			},
 			fontData: draw2d.FontData{
@@ -82,7 +82,7 @@ func TestEnvelope(t *testing.T) {
 				{
 					name:             "Spotland Road",
 					wkt:              "LINESTRING(388603.3400000000256114 413816.2299999999813735, 388662.0000000000000000 413776.0000000000000000, 388682.0000000000000000 413767.0000000000000000, 388697.9799999999813735 413767.5700000000069849)",
-					expectedEnvelope: "POLYGON ((274.6671875 288.121875, 325.3328125 288.121875, 325.3328125 311.878125, 274.6671875 311.878125, 274.6671875 288.121875))", // text scales with types.TextScale(zoom)
+					expectedEnvelope: "POLYGON ((292.839921875 296.63671875, 307.160078125 296.63671875, 307.160078125 303.36328125, 292.839921875 303.36328125, 292.839921875 296.63671875))", // text scales with types.TextScale(zoom)
 				},
 			},
 			fontData: draw2d.FontData{
@@ -108,7 +108,7 @@ func TestEnvelope(t *testing.T) {
 				{
 					name:             "A680",
 					wkt:              "POINT(388600 413800)",
-					expectedEnvelope: "POLYGON ((255.09546875 280.3203125, 344.90453125 280.3203125, 344.90453125 319.6796875, 255.09546875 319.6796875, 255.09546875 280.3203125))", // text scales with types.TextScale(zoom)
+					expectedEnvelope: "POLYGON ((259.85 282.4, 340.15 282.4, 340.15 317.6, 259.85 317.6, 259.85 282.4))", // text scales with types.TextScale(zoom)
 				},
 			},
 			fontData: draw2d.FontData{
@@ -134,7 +134,7 @@ func TestEnvelope(t *testing.T) {
 				{
 					name:             "David Boyle",
 					wkt:              "POINT(388600 413800)",
-					expectedEnvelope: "POLYGON ((196.33546875000002 280.3203125, 403.66453125 280.3203125, 403.66453125 319.6796875, 196.33546875000002 319.6796875, 196.33546875000002 280.3203125))", // text scales with types.TextScale(zoom)
+					expectedEnvelope: "POLYGON ((207.3 282.4, 392.7 282.4, 392.7 317.6, 207.3 317.6, 207.3 282.4))", // text scales with types.TextScale(zoom)
 				},
 			},
 			fontData: draw2d.FontData{

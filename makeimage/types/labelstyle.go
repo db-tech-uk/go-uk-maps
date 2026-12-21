@@ -63,7 +63,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelBackgroundStyle: TextStyle{
 			"bold",
 			colours.White,
-			8,
+			6.4,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
 			colours.Blue,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.2},
@@ -81,7 +81,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelBackgroundStyle: TextStyle{
 			"bold",
 			colours.White,
-			8,
+			6.4,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
 			colours.Blue,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.2},
@@ -99,7 +99,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelBackgroundStyle: TextStyle{
 			"bold",
 			colours.White,
-			8,
+			6.4,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
 			colours.OsPrimaryRoad,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.2},
@@ -117,7 +117,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelBackgroundStyle: TextStyle{
 			"bold",
 			colours.White,
-			8,
+			6.4,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
 			colours.OsARoadBox,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.2},
@@ -135,7 +135,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelBackgroundStyle: TextStyle{
 			"bold",
 			colours.White,
-			8,
+			6.4,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
 			colours.OsBRoadBox,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.2},
