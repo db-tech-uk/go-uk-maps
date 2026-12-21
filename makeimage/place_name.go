@@ -7,6 +7,7 @@ import (
 
 	"github.com/db-tech-uk/go-text/fonts"
 	"github.com/db-tech-uk/go-text/text"
+	"github.com/llgcode/draw2d/draw2dimg"
 	"github.com/twpayne/go-geos"
 )
 
@@ -16,19 +17,19 @@ import (
 // ok=false if the name does not fit along the road.
 //
 // The layout depends only on the road near the anchor, never on the tile: the
-// name is centred on the anchor (moved along the road by shift name widths,
-// forwards in reading order), written left to right, and moved back along the
-// road only if the road ends within half a name's width. Neighbouring tiles
+// name is centred on the anchor, written left to right, and moved back along
+// the road only if the road ends within half a name's width (roadNameLine.place
+// can also move it along the road). Neighbouring tiles
 // differ only by a translation, so every tile puts each letter at the same map
 // position, and a name crossing a tile edge is drawn in part by each tile and
 // joins up.
-func placeRoadNameAt(label string, chain, anchor *geos.Geom, shift float64, scale func(x, y float64) (float64, float64), tf fonts.TypeFace) ([]text.TextGlyph, *geos.Geom, bool) {
+func placeRoadNameAt(gc *draw2dimg.GraphicContext, label string, chain, anchor *geos.Geom, scale func(x, y float64) (float64, float64), tf fonts.TypeFace) ([]text.TextGlyph, *geos.Geom, bool) {
 	road, ok := newRoadNameLine(label, chain, anchor, scale, tf)
 	if !ok {
 		return nil, nil, false
 	}
 
-	return road.place(label, shift, tf)
+	return road.place(gc, label, 0, tf)
 }
 
 // roadNameLine is the part of a road a name is laid out along, in tile pixels
@@ -76,11 +77,11 @@ func newRoadNameLine(label string, chain, anchor *geos.Geom, scale func(x, y flo
 
 // place lays the name out centred on the anchor, moved shift name widths
 // along the road and kept on it.
-func (r *roadNameLine) place(label string, shift float64, tf fonts.TypeFace) ([]text.TextGlyph, *geos.Geom, bool) {
+func (r *roadNameLine) place(gc *draw2dimg.GraphicContext, label string, shift float64, tf fonts.TypeFace) ([]text.TextGlyph, *geos.Geom, bool) {
 	start := math.Min(math.Max(r.anchor-r.width/2+shift*r.width, 0), r.length-r.width)
 
-	glyphs := lettersAlongLine(label, lineFrom(r.coords, start), tf)
-	if len(glyphs) == 0 {
+	glyphs, err := text.TextAlongLine(gc, label, lineFrom(r.coords, start), tf)
+	if err != nil || len(glyphs) == 0 {
 		return nil, nil, false
 	}
 
@@ -287,53 +288,7 @@ func lineFrom(coords [][]float64, start float64) [][]float64 {
 	return coords[len(coords)-1:]
 }
 
-// lettersAlongLine places a label's letters along a line (pixels), each its
-// advance width after the one before, measured along the line, and turned to
-// follow the line across its own width.
-//
-// text.TextAlongLine instead lays letters out segment by segment, and drops
-// any segment shorter than half a letter with the distance carried over from
-// the letter before it. Where a road bends, zoomed out, its vertices are a
-// pixel or two apart, so the letters came out with gaps ("W hit wo rth Road").
-func lettersAlongLine(label string, coords [][]float64, tf fonts.TypeFace) []text.TextGlyph {
-	if len(coords) < 2 {
-		return nil
-	}
-
-	// lift the baseline so the letters sit centred on the line, as
-	// text.TextAlongLine does
-	lift := fonts.GetFaceMetrics(tf).Height / 3
-
-	glyphs := make([]text.TextGlyph, 0, len(label))
-	along := 0.0
-
-	for _, r := range label {
-		width := fonts.GetGlyphWidth(tf, r) + tf.Spacing
-
-		x0, y0 := pointAlong(coords, along)
-		x1, y1 := pointAlong(coords, along+math.Max(width, 1))
-		radians := math.Atan2(y1-y0, x1-x0)
-
-		glyphs = append(glyphs, text.TextGlyph{
-			Char:     r,
-			Pos:      []float64{x0 - math.Sin(radians)*lift, y0 + math.Cos(radians)*lift},
-			Rotation: radians * 180 / math.Pi,
-		})
-
-		along += width
-	}
-
-	return glyphs
-}
-
-// pointAlong is the point distance pixels along a line, or its end.
-func pointAlong(coords [][]float64, distance float64) (float64, float64) {
-	p := lineFrom(coords, math.Max(distance, 0))[0]
-
-	return p[0], p[1]
-}
-
-// labelWidth is the advance of the whole label, as lettersAlongLine spaces it.
+// labelWidth is the advance of the whole label, as text.TextAlongLine spaces it.
 func labelWidth(label string, tf fonts.TypeFace) float64 {
 	var width float64
 	for _, r := range label {
