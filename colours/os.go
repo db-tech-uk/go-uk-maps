@@ -39,9 +39,11 @@ var (
 	OsWaterLine = color.RGBA{0x32, 0xB9, 0xD5, 0xFF}
 	OsWaterName = color.RGBA{0x00, 0x9A, 0xCF, 0xFF}
 
-	// Stations: a yellow dot (railway), a pink dot (tram), outlined.
-	OsRailwayStation = color.RGBA{0xF3, 0xF3, 0x00, 0xFF}
-	OsTramStop       = color.RGBA{0xFF, 0x3C, 0x8C, 0xFF}
+	// Stations: a pink dot (railway), a yellow dot (light rapid transit,
+	// e.g. Metrolink), outlined. On OS's raster Rochdale railway station
+	// (25422) is pink and the Metrolink stop beside it (25420) yellow.
+	OsRailwayStation = color.RGBA{0xFF, 0x3C, 0x8C, 0xFF}
+	OsTramStop       = color.RGBA{0xF3, 0xF3, 0x00, 0xFF}
 	OsSymbolOutline  = color.RGBA{0x18, 0x18, 0x18, 0xFF}
 
 	// Text: place names, minor street names, station names.

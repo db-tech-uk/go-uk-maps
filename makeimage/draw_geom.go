@@ -58,7 +58,32 @@ func drawLayerGeometries(gc *draw2dimg.GraphicContext, mg types.MapLayerGeometri
 		}
 	}
 
+	// dots (stations, spot heights, roundabouts) on top of the layer
+	for _, geoms := range mg.Points {
+		for _, g := range geoms {
+			if err := drawFill(gc, g, scale); err != nil {
+				return err
+			}
+		}
+	}
+
 	return nil
+}
+
+// dotBoxes returns the boxes (tile pixels) of the dots in a layer, which
+// labels keep clear of.
+func dotBoxes(mg types.MapLayerGeometries, scale func(x, y float64) (float64, float64)) []*geos.Geom {
+	var boxes []*geos.Geom
+
+	for _, geoms := range mg.Points {
+		for _, g := range geoms {
+			x, y := scale(g.Geometry.X(), g.Geometry.Y())
+			r := g.Radius + g.Thickness/2
+			boxes = append(boxes, geos.NewGeomFromBounds(x-r, y-r, x+r, y+r))
+		}
+	}
+
+	return boxes
 }
 
 // lineParts are the line strings of a line or multi line geometry.

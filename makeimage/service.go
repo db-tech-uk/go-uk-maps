@@ -92,6 +92,7 @@ func DrawImage(r apitypes.TileRequest, layerOrder []string, layerData map[string
 
 		layers = append(layers, layer)
 		obstacles = append(obstacles, iconBoxes(assets)...)
+		obstacles = append(obstacles, dotBoxes(layer.Geometries, scale)...)
 	}
 
 	if err := placeLabels(r, gc, layers, featCodeOrder, obstacles, scale); err != nil {

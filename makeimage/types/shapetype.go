@@ -122,7 +122,7 @@ var ShapeTypes = map[FeatCode]ShapeType{
 
 	// SpotHeight.shp
 	//nolint:misspell
-	FEAT_HEIGHTED_POINT: {colours.Darkgrey, colours.Darkgrey, POINT, "height", HEIGHTPOINT}, // Heighted Point : Point
+	FEAT_HEIGHTED_POINT: {colours.OsSpotHeight, colours.OsSpotHeight, POINT, "height", HEIGHTPOINT}, // Heighted Point : Point
 }
 
 func GetShapeType(f FeatCode) (ShapeType, error) {
