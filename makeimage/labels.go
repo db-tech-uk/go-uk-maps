@@ -143,7 +143,17 @@ func decideLabels(gc *draw2dimg.GraphicContext, layers []*types.ImageLayer, feat
 	for _, l := range layers {
 		for _, f := range featCodeOrder {
 			for _, key := range l.Labels.LabelsOrder[f] {
-				add(pointCandidate(gc, l.Labels.Labels[f][key]))
+				label := l.Labels.Labels[f][key]
+				add(pointCandidate(gc, label))
+
+				// a place name that does not fit on its point (a station's
+				// dot there, say) is tried beside it, after every name
+				// that fits on its point
+				for i, shift := range placeNameShifts {
+					if c, ok := shiftedPointCandidate(gc, label, shift, i); ok {
+						add(c)
+					}
+				}
 			}
 
 			for _, key := range l.Labels.NumbersOrder[f] {
@@ -248,6 +258,34 @@ func pointCandidate(gc *draw2dimg.GraphicContext, l types.MapLabel) labelCandida
 			return footprint, mapLabelDrawing(l, false), true
 		},
 	}
+}
+
+// placeNameShifts are where else a place name is tried, in multiples of its
+// width and height from its point: above, below, left, right. OS sets names
+// clear of the symbols beside them in the same way.
+var placeNameShifts = [][2]float64{{0, -1}, {0, 1}, {-0.5, 0}, {0.5, 0}}
+
+// shiftedPointCandidate is a place name moved off its point by shift (see
+// placeNameShifts), tried after every label of its priority and rank placed
+// on its point (keys starting "~" sort after feature keys). It shares
+// the label's repeat rules, so a name is placed once at most. Names set at
+// an angle are not moved.
+func shiftedPointCandidate(gc *draw2dimg.GraphicContext, l types.MapLabel, shift [2]float64, i int) (labelCandidate, bool) {
+	if l.Rotation != 0 || l.Dimensions.Center == nil || l.Dimensions.Width == nil || l.Dimensions.Height == nil {
+		return labelCandidate{}, false
+	}
+
+	moved := l
+	centre := *l.Dimensions.Center
+	moved.SetCenter([]float64{
+		centre[0] + shift[0]**l.Dimensions.Width,
+		centre[1] + shift[1]**l.Dimensions.Height,
+	})
+
+	c := pointCandidate(gc, moved)
+	c.key = fmt.Sprintf("~%d|%s", i, c.key)
+
+	return c, true
 }
 
 // numberCandidate is a road number or motorway junction number in a box.

@@ -119,3 +119,35 @@ func render(t *testing.T, d LabelDrawing) *image.RGBA {
 
 	return m
 }
+
+// A place name that does not fit on its point (an icon or dot there) is
+// placed beside it; one that fits is placed on its point; and a name is
+// placed once at most.
+func TestPlaceNameMovesOffObstacle(t *testing.T) {
+	place := testLabel{"r", "ROCHDALE", "POINT(300 300)", types.LABEL_POINT, types.FEAT_POPULATED_PLACE, medium}
+
+	gc, tf := testTypeFace(t)
+	scale := tileScale(0)
+	layer, order := testLayer(t, tf, []testLabel{place}, scale)
+
+	centred := decideLabels(gc, []*types.ImageLayer{layer}, order, nil, nil, nil, scale, 1)
+	if len(centred) != 1 {
+		t.Fatalf("alone: %d placed, want 1", len(centred))
+	}
+	onPoint := centred[0].footprint.Bounds()
+
+	// a station's dot just right of the point, under the middle of the name
+	dot := geos.NewGeomFromBounds(310, 292, 326, 308)
+	layer, order = testLayer(t, tf, []testLabel{place}, scale)
+	moved := decideLabels(gc, []*types.ImageLayer{layer}, order, []*geos.Geom{dot}, nil, nil, scale, 1)
+
+	if len(moved) != 1 {
+		t.Fatalf("with a dot under it: %d placed, want 1 (moved beside the dot)", len(moved))
+	}
+	if moved[0].footprint.Intersects(dot) {
+		t.Errorf("moved name %v still covers the dot", moved[0].footprint.Bounds())
+	}
+	if b := moved[0].footprint.Bounds(); b.MinY >= onPoint.MinY && b.MinX == onPoint.MinX {
+		t.Errorf("name not moved: %v, on its point %v", b, onPoint)
+	}
+}
