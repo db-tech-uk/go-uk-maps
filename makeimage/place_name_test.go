@@ -5,7 +5,6 @@ import (
 	"image"
 	"math"
 	"sort"
-	"strings"
 	"testing"
 
 	"github.com/db-tech-uk/go-text/fonts"
@@ -13,7 +12,6 @@ import (
 	"github.com/llgcode/draw2d/draw2dimg"
 	"github.com/twpayne/go-geos"
 
-	apitypes "go-uk-maps/api/types"
 	"go-uk-maps/makeimage/types"
 )
 
@@ -126,68 +124,248 @@ func TestRoadChains(t *testing.T) {
 	}
 }
 
-// The point of drawRoadNames: two neighbouring tiles must place every name at
-// exactly the same map position, so a name crossing the edge joins up.
-func TestDrawRoadNamesSameAcrossTiles(t *testing.T) {
-	_, tf := testTypeFace(t)
+// pointLabel builds a point or number label as prepareLabel does, for a tile
+// drawn with scale.
+func pointLabel(t *testing.T, tf fonts.TypeFace, id, text, wkt string, labelType types.LabelType, featCode types.FeatCode, fontHeight string, scale func(x, y float64) (float64, float64)) types.MapLabel {
+	t.Helper()
 
-	// roads in map units (= pixels), split into short pieces as OS does,
-	// several crossing x=256, the edge between the two tiles
+	l := types.MapLabel{
+		ID:            id,
+		Label:         text,
+		LabelType:     labelType,
+		FeatCode:      featCode,
+		FontHeight:    fontHeight,
+		Geometry:      mustWKT(t, wkt),
+		TypeFace:      tf,
+		ShouldSplitFn: types.ShouldSplit,
+	}
+
+	if err := l.Build(scale); err != nil {
+		t.Fatal(err)
+	}
+
+	return l
+}
+
+// testLabel describes a label for testLayer.
+type testLabel struct {
+	id, text, wkt string
+	labelType     types.LabelType
+	featCode      types.FeatCode
+	fontHeight    string
+}
+
+// testLayer builds one layer holding labels as prepareLayer would, for a tile
+// drawn with scale, and returns it with its feature code order.
+func testLayer(t *testing.T, tf fonts.TypeFace, labels []testLabel, scale func(x, y float64) (float64, float64)) (*types.ImageLayer, []types.FeatCode) {
+	t.Helper()
+
+	layer := &types.ImageLayer{Labels: types.MapLayerLabels{
+		LabelsOrder:  make(map[types.FeatCode][]string),
+		Labels:       make(map[types.FeatCode]map[string]types.MapLabel),
+		PointsOrder:  make(map[types.FeatCode][]string),
+		Points:       make(map[types.FeatCode]map[string]types.MapLabel),
+		NamesOrder:   make(map[types.FeatCode][]string),
+		Names:        make(map[types.FeatCode]map[string]types.MapLabel),
+		NumbersOrder: make(map[types.FeatCode][]string),
+		Numbers:      make(map[types.FeatCode]map[string]types.MapLabel),
+	}}
+
+	var order []types.FeatCode
+	seen := make(map[types.FeatCode]bool)
+
+	put := func(m map[types.FeatCode]map[string]types.MapLabel, o map[types.FeatCode][]string, l types.MapLabel) {
+		if m[l.FeatCode] == nil {
+			m[l.FeatCode] = make(map[string]types.MapLabel)
+		}
+		m[l.FeatCode][l.ID] = l
+		o[l.FeatCode] = append(o[l.FeatCode], l.ID)
+	}
+
+	for _, tl := range labels {
+		if !seen[tl.featCode] {
+			seen[tl.featCode] = true
+			order = append(order, tl.featCode)
+		}
+
+		switch tl.labelType { //nolint:exhaustive // icons are not labels here
+		case types.LABEL_NAME:
+			put(layer.Labels.Names, layer.Labels.NamesOrder, types.MapLabel{
+				ID: tl.id, Label: tl.text, LabelType: types.LABEL_NAME, FeatCode: tl.featCode,
+				Geometry: mustWKT(t, tl.wkt), TypeFace: tf,
+			})
+		case types.LABEL_NUMBER:
+			put(layer.Labels.Numbers, layer.Labels.NumbersOrder, pointLabel(t, tf, tl.id, tl.text, tl.wkt, tl.labelType, tl.featCode, "", scale))
+		case types.LABEL_POINT:
+			l := pointLabel(t, tf, tl.id, tl.text, tl.wkt, tl.labelType, tl.featCode, tl.fontHeight, scale)
+			if tl.fontHeight != "" {
+				put(layer.Labels.Labels, layer.Labels.LabelsOrder, l)
+			} else {
+				put(layer.Labels.Points, layer.Labels.PointsOrder, l)
+			}
+		}
+	}
+
+	return layer, order
+}
+
+// decided returns the footprints placed for a tile with origin x=originX, as
+// sorted boxes in map coordinates.
+func decided(t *testing.T, labels []testLabel, obstacles []*geos.Geom, originX float64) []string {
+	t.Helper()
+
+	gc, tf := testTypeFace(t)
+	scale := tileScale(originX)
+	layer, order := testLayer(t, tf, labels, scale)
+
+	placed := decideLabels(gc, []*types.ImageLayer{layer}, order, obstacles, scale, 1)
+	boxes := make([]string, 0, len(placed))
+	for _, p := range placed {
+		b := p.footprint.Bounds()
+		boxes = append(boxes, fmt.Sprintf("[%.1f %.1f %.1f %.1f]", b.MinX+originX, b.MinY, b.MaxX+originX, b.MaxY))
+	}
+	sort.Strings(boxes)
+
+	return boxes
+}
+
+// placedCount returns how many labels are placed.
+func placedCount(t *testing.T, labels []testLabel, obstacles []*geos.Geom) int {
+	t.Helper()
+
+	return len(decided(t, labels, obstacles, 0))
+}
+
+// The point of decideLabels: two neighbouring tiles must make exactly the
+// same decisions about every label near their shared edge, whatever its type,
+// so a label crossing the edge joins up.
+func TestDecideLabelsSameAcrossTiles(t *testing.T) {
+	// map units are pixels; x=256 is the edge between the two tiles
+	var labels []testLabel
+
 	roads := map[string][]string{
 		"Huddersfield Road": {"(100 50,180 60)", "(180 60,260 70)", "(260 70,340 60)", "(340 60,420 50)"},
 		"King Street":       {"(200 150,240 150)", "(240 150,280 150)", "(280 150,320 150)"},
-		"Mill Lane":         {"(30 200,120 210)", "(400 220,500 230)"},
 		"Church Street":     {"(240 20,250 120)", "(250 120,262 230)"},
 	}
-
-	labels := make(map[string]types.MapLabel)
-	var order []string
-	for name, pieces := range roads {
-		for i, p := range pieces {
-			id := fmt.Sprintf("%s-%d", name, i)
-			labels[id] = types.MapLabel{
-				ID:        id,
-				Label:     name,
-				LabelType: types.LABEL_NAME,
-				Geometry:  mustWKT(t, "MULTILINESTRING("+p+")"),
-				TypeFace:  tf,
-			}
-			order = append(order, id)
+	names := make([]string, 0, len(roads))
+	for name := range roads {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		for i, p := range roads[name] {
+			labels = append(labels, testLabel{fmt.Sprintf("%s-%d", name, i), name, "MULTILINESTRING(" + p + ")", types.LABEL_NAME, types.FEAT_LOCAL_STREET, ""})
 		}
 	}
-	sort.Strings(order)
 
-	placed := func(originX float64) map[string]string {
-		gc := draw2dimg.NewGraphicContext(image.NewRGBA(image.Rect(0, 0, testTileSize, testTileSize)))
-		placedNames := make(map[string][]*geos.Geom)
-		r := apitypes.TileRequest{TileGeom: geos.NewGeomFromBounds(0, 0, testTileSize, testTileSize)}
+	labels = append(labels,
+		testLabel{"heywood", "HEYWOOD", "POINT(250 100)", types.LABEL_POINT, types.FEAT_POPULATED_PLACE, "Large"},
+		testLabel{"small", "Small Place", "POINT(270 108)", types.LABEL_POINT, types.FEAT_POPULATED_PLACE, "Small"},
+		testLabel{"height", "376", "POINT(262 190)", types.LABEL_POINT, types.FEAT_HEIGHTED_POINT, ""}, //nolint:misspell // OS feature name
+		testLabel{"a58", "A58", "LINESTRING(230 150,290 150)", types.LABEL_NUMBER, types.FEAT_A_ROAD, ""},
+	)
 
-		if err := drawRoadNames(r, make(types.AssetsAdded), placedNames, gc, order, labels, tileScale(originX)); err != nil {
-			t.Fatal(err)
-		}
-
-		// back to map coordinates, rounded, for comparison
-		out := make(map[string]string)
-		for name, footprints := range placedNames {
-			boxes := make([]string, 0, len(footprints))
-			for _, f := range footprints {
-				b := f.Bounds()
-				boxes = append(boxes, fmt.Sprintf("[%.1f %.1f %.1f %.1f]", b.MinX+originX, b.MinY, b.MaxX+originX, b.MinY))
-			}
-			sort.Strings(boxes)
-			out[name] = strings.Join(boxes, " ")
-		}
-
-		return out
-	}
-
-	left, right := placed(0), placed(testTileSize)
+	left, right := decided(t, labels, nil, 0), decided(t, labels, nil, testTileSize)
 
 	if fmt.Sprint(left) != fmt.Sprint(right) {
-		t.Errorf("tiles placed names differently:\nleft:  %v\nright: %v", left, right)
+		t.Errorf("tiles decided differently:\nleft:  %v\nright: %v", left, right)
 	}
 
 	if len(left) == 0 {
-		t.Error("no names were placed")
+		t.Error("nothing was placed")
+	}
+}
+
+// When labels collide the more important one is placed and the other left out.
+func TestDecideLabelsPriority(t *testing.T) {
+	large := testLabel{"large", "HEYWOOD", "POINT(100 100)", types.LABEL_POINT, types.FEAT_POPULATED_PLACE, "Large"}
+	number := testLabel{"num", "A58", "LINESTRING(80 100,120 100)", types.LABEL_NUMBER, types.FEAT_A_ROAD, ""}
+	roadName := testLabel{"name", "Long Street Name", "MULTILINESTRING((20 100,180 100))", types.LABEL_NAME, types.FEAT_LOCAL_STREET, ""}
+	small := testLabel{"small", "Small Place", "POINT(100 102)", types.LABEL_POINT, types.FEAT_POPULATED_PLACE, "Small"}
+	height := testLabel{"height", "376", "POINT(100 101)", types.LABEL_POINT, types.FEAT_HEIGHTED_POINT, ""} //nolint:misspell // OS feature name
+
+	// each label alone is placed
+	for _, l := range []testLabel{large, number, roadName, small, height} {
+		if n := placedCount(t, []testLabel{l}, nil); n != 1 {
+			t.Fatalf("%s alone: %d placed, want 1", l.id, n)
+		}
+	}
+
+	// in each pair the first (more important) wins, whatever the input order
+	pairs := [][2]testLabel{{large, number}, {number, roadName}, {roadName, small}, {small, height}, {large, height}}
+	for _, p := range pairs {
+		for _, input := range [][]testLabel{{p[0], p[1]}, {p[1], p[0]}} {
+			got := decided(t, input, nil, 0)
+			want := decided(t, []testLabel{p[0]}, nil, 0)
+
+			if fmt.Sprint(got) != fmt.Sprint(want) {
+				t.Errorf("%s vs %s: placed %v, want only %s %v", p[0].id, p[1].id, got, p[0].id, want)
+			}
+		}
+	}
+}
+
+func TestDecideLabelsRoadNumberRepeats(t *testing.T) {
+	number := func(id, text string, x float64) testLabel {
+		return testLabel{id, text, fmt.Sprintf("LINESTRING(%v 100,%v 100)", x-20, x+20), types.LABEL_NUMBER, types.FEAT_A_ROAD, ""}
+	}
+
+	// at 1 metre per pixel, road number cells are 300 map units wide
+	tests := map[string]struct {
+		labels []testLabel
+		want   int
+	}{
+		"same number, same cell":               {[]testLabel{number("a", "A58", 50), number("b", "A58", 250)}, 1},
+		"same number, next cell":               {[]testLabel{number("a", "A58", 150), number("b", "A58", 450)}, 2},
+		"same number, next cell but too close": {[]testLabel{number("a", "A58", 280), number("b", "A58", 320)}, 1},
+		"different numbers too close":          {[]testLabel{number("a", "A58", 100), number("b", "B6222", 180)}, 1},
+		"different numbers far enough apart":   {[]testLabel{number("a", "A58", 100), number("b", "B6222", 220)}, 2},
+	}
+
+	for name, tt := range tests {
+		if got := placedCount(t, tt.labels, nil); got != tt.want {
+			t.Errorf("%s: %d placed, want %d", name, got, tt.want)
+		}
+	}
+}
+
+// Labels keep clear of icons.
+func TestDecideLabelsAvoidsIcons(t *testing.T) {
+	place := testLabel{"p", "Hopwood", "POINT(100 100)", types.LABEL_POINT, types.FEAT_POPULATED_PLACE, "Medium"}
+
+	if n := placedCount(t, []testLabel{place}, []*geos.Geom{geos.NewGeomFromBounds(95, 95, 105, 105)}); n != 0 {
+		t.Errorf("label over an icon was placed")
+	}
+
+	if n := placedCount(t, []testLabel{place}, []*geos.Geom{geos.NewGeomFromBounds(300, 300, 310, 310)}); n != 1 {
+		t.Errorf("label away from an icon was not placed")
+	}
+}
+
+// Rotated labels are drawn turned about the start of each line, so their
+// footprint must follow the turned text, not the level envelope.
+func TestMapLabelFootprintRotated(t *testing.T) {
+	_, tf := testTypeFace(t)
+
+	level := pointLabel(t, tf, "a", "Middle Clough", "POINT(100 100)", types.LABEL_POINT, types.FEAT_POPULATED_PLACE, "Small", tileScale(0))
+
+	turned := level
+	turned.Rotation = 90
+
+	lb, tb := level.Footprint().Bounds(), turned.Footprint().Bounds()
+
+	if lw, lh := lb.MaxX-lb.MinX, lb.MaxY-lb.MinY; lw <= lh {
+		t.Fatalf("level label should be wider than tall: %v", lb)
+	}
+
+	if tw, th := tb.MaxX-tb.MinX, tb.MaxY-tb.MinY; th <= tw {
+		t.Errorf("label turned 90 degrees should be taller than wide: %v", tb)
+	}
+
+	// it turns about the start of its line, which it still covers
+	start := level.Footprint().Bounds().MinX
+	if !turned.Footprint().Intersects(geos.NewPointFromXY(start+1, 100)) && tb.MinX > start+5 {
+		t.Errorf("turned footprint %v does not start near the line start x=%v", tb, start)
 	}
 }

@@ -48,11 +48,13 @@ func prepareGeom(m draw.Image, l *types.ImageLayer, assetsAdded types.AssetsAdde
 			assetsAdded[a.FeatCode][types.LABEL_ICON] = make(map[string]types.ImageAsset)
 		}
 
+		// the icon's box in tile pixels, which labels keep clear of
 		assetsAdded[a.FeatCode][types.LABEL_ICON][a.ID] = types.ImageAsset{
 			ID:        a.ID,
 			LayerType: a.LayerType,
+			LabelType: types.LABEL_ICON,
 			FeatCode:  a.FeatCode,
-			Geometry:  a.Geometry,
+			Geometry:  geos.NewGeomFromBounds(x-iconWidth/2, y-iconHeight/2, x+iconWidth/2, y+iconHeight/2),
 		}
 	} else {
 		mg := types.MapGeom{
