@@ -3,12 +3,13 @@ module go-uk-maps
 go 1.27
 
 require (
-	github.com/db-tech-uk/go-geos-draw v1.0.2
+	github.com/db-tech-uk/go-geos-draw v1.0.3
 	github.com/db-tech-uk/go-logger v1.0.0
 	github.com/db-tech-uk/go-nationalgrid v1.0.1
-	github.com/db-tech-uk/go-text v1.1.1
+	github.com/db-tech-uk/go-text v1.1.2
 	github.com/db-tech-uk/go-utils v1.0.1
 	github.com/go-sql-driver/mysql v1.11.0
+	github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0
 	github.com/jmoiron/sqlx v1.4.0
 	github.com/lib/pq v1.12.3
 	github.com/llgcode/draw2d v0.0.0-20260422081035-c4331ac66734
@@ -20,8 +21,7 @@ require (
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
 	github.com/db-tech-uk/csync v1.0.4 // indirect
-	github.com/db-tech-uk/go-draw v1.0.1 // indirect
-	github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0 // indirect
+	github.com/db-tech-uk/go-draw v1.1.0 // indirect
 	github.com/wroge/wgs84 v1.1.7 // indirect
 	golang.org/x/mod v0.43.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
