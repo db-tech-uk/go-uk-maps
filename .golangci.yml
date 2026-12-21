@@ -109,6 +109,7 @@ linters:
             - github.com/go-sql-driver/mysql
             - github.com/twpayne/go-geos
             - github.com/llgcode/draw2d
+            - github.com/golang/freetype
             - golang.org/x/image/draw
 formatters:
   enable:
