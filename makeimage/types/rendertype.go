@@ -34,30 +34,39 @@ var RenderTypes = map[string]RenderType{
 	"lrt_station":     {0.1, 1.0, 5.0},
 	"lu_station":      {0.1, 1.0, 5.0},
 
-	"motorway":      {0.1, 4.0, 5.0},
-	"primary_road":  {0.5, 2.5, 5.0},
-	"a_road":        {0.5, 2.5, 5.0},
-	"b_road":        {0.5, 2.0, 5.0},
-	"minor_road":    {0.1, 2.0, 5.0},
-	"local_street":  {0.1, 2.0, 5.0},
-	"priv_road":     {0.1, 2.0, 5.0},
-	"pedest_street": {0.1, 2.0, 5.0},
+	// Roads, as wide as on OS's VectorMap District raster (2.5 m a pixel,
+	// Zoom 4, where a unit is 4 pixels): fills of 5 pixels for A and primary
+	// roads, 4.5 for B and minor roads, 4 for streets, each with a 1 pixel
+	// casing either side; motorways 3.7 pixels a carriageway with a 0.8 pixel
+	// casing. The casing is StrokeWidth, split between the two sides.
+	"motorway":      {0.4, 0.925, 5.0},
+	"primary_road":  {0.5, 1.25, 5.0},
+	"a_road":        {0.5, 1.25, 5.0},
+	"b_road":        {0.5, 1.125, 5.0},
+	"minor_road":    {0.5, 1.125, 5.0},
+	"local_street":  {0.5, 1.0, 5.0},
+	"priv_road":     {0.5, 1.0, 5.0},
+	"pedest_street": {0.5, 1.0, 5.0},
 
-	"roundabout_primary_road":  {0.1, 0.1, 4.0},
-	"roundabout_a_road":        {0.1, 0.1, 4.0},
-	"roundabout_b_road":        {0.1, 0.1, 4.0},
-	"roundabout_minor_road":    {0.1, 0.1, 3.0},
-	"roundabout_local_street":  {0.1, 0.1, 3.0},
-	"roundabout_priv_road":     {0.1, 0.1, 3.0},
-	"roundabout_pedest_street": {0.1, 0.1, 2.0},
+	// Roundabout points: a dot a little wider than the road.
+	"roundabout_primary_road":  {0.1, 0.1, 0.9},
+	"roundabout_a_road":        {0.1, 0.1, 0.9},
+	"roundabout_b_road":        {0.1, 0.1, 0.85},
+	"roundabout_minor_road":    {0.1, 0.1, 0.85},
+	"roundabout_local_street":  {0.1, 0.1, 0.75},
+	"roundabout_priv_road":     {0.1, 0.1, 0.75},
+	"roundabout_pedest_street": {0.1, 0.1, 0.75},
 
-	"motorway_dual_carriageway":     {0.5, 4.0, 5.0},
-	"primary_road_dual_carriageway": {0.5, 2.5, 5.0},
-	"a_road_dual_carriageway":       {0.5, 2.5, 5.0},
-	"b_road_dual_carriageway":       {0.5, 2.5, 5.0},
-	"minor_road_dual_carriageway":   {0.5, 2.5, 5.0},
+	// Collapsed dual carriageways: one line for both carriageways. OS draws a
+	// motorway's two carriageways side by side, split by a pale centre line
+	// (CentreLines); the other roads as their single carriageway.
+	"motorway_dual_carriageway":     {0.4, 2.1, 5.0},
+	"primary_road_dual_carriageway": {0.5, 1.25, 5.0},
+	"a_road_dual_carriageway":       {0.5, 1.25, 5.0},
+	"b_road_dual_carriageway":       {0.5, 1.125, 5.0},
+	"minor_road_dual_carriageway":   {0.5, 1.125, 5.0},
 
-	"road_tunnel":       {0.1, 2.0, 5.0},
+	"road_tunnel":       {0.1, 1.0, 5.0},
 	"motorway_junction": {0.0, 0.0, 5.0},
 
 	"electricity_transmission_line": {0.0, 0.1, 5.0},
@@ -68,6 +77,24 @@ var RenderTypes = map[string]RenderType{
 	"foreshore": {0.0, 1.0, 5.0},
 
 	"text": {0.0, 0.0, 0.0},
+}
+
+// CentreLines are lines drawn down the middle of a road, in units like
+// LineThickness: the pale line between a motorway's carriageways, 1 pixel on
+// OS's raster.
+var CentreLines = map[string]float64{
+	"motorway_dual_carriageway": 0.25,
+}
+
+// MinLineZoom is the zoom below which lines stop getting thinner. Line widths
+// are ground widths (a unit is 10 metres), so without it roads would be under
+// a pixel wide when a pixel covers more than about 10 metres.
+const MinLineZoom = 1.0
+
+// LineScale is what to multiply LineThickness, StrokeWidth, CentreLines and
+// DotRadius by for pixels at zoom.
+func LineScale(zoom float64) float64 {
+	return max(zoom, MinLineZoom)
 }
 
 func GetRenderType(s string) (RenderType, error) {
