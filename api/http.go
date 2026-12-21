@@ -50,5 +50,8 @@ func getMux() *http.ServeMux {
 	mux.Handle("/favicon.ico", http.HandlerFunc(faviconHandler))
 	mux.Handle("/", http.HandlerFunc(tileHandler))
 
+	// Web Mercator tiles for web maps: /{z}/{x}/{y}.png and /{z}/{x}/{y}@2x.png
+	mux.Handle("GET /{z}/{x}/{y}", http.HandlerFunc(webTileHandler))
+
 	return mux
 }
