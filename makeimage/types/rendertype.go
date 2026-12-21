@@ -32,7 +32,7 @@ var RenderTypes = map[string]RenderType{
 	// widths on OS's raster (a unit is 4 pixels at Zoom 4): multi track 1.5
 	// pixels, single track 0.9, narrow gauge 1.3 with ticks across it
 	// (RailTicks), tunnels 1.8 and dashed (LineDashes).
-	"rline_multi":  {0.0, 0.375, 5.0},
+	"rline_multi":  {0.0, 0.5, 5.0},
 	"rline_single": {0.0, 0.225, 5.0},
 	"rline_narrow": {0.0, 0.325, 5.0},
 	"rline_tunnel": {0.0, 0.45, 5.0},
