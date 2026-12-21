@@ -55,7 +55,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"bold",
 			colours.OsMotorwayCasing,
-			4.75,
+			5.94,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -91,7 +91,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"bold",
 			colours.OsPrimaryRoadName,
-			4.75,
+			5.94,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -109,7 +109,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"bold",
 			colours.OsARoadName,
-			4.75,
+			5.94,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -127,7 +127,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"bold",
 			colours.OsBRoadName,
-			4.75,
+			5.94,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -145,7 +145,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"regular",
 			colours.OsText,
-			4.25,
+			5.31,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.5},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -163,7 +163,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"bold",
 			colours.OsText,
-			4.25,
+			5.31,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -181,7 +181,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"bold",
 			colours.OsText,
-			4.25,
+			5.31,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -199,7 +199,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"bold",
 			colours.OsText,
-			4.25,
+			5.31,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
