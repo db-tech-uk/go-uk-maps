@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"image/color"
+	"math"
 	"strings"
 
 	"github.com/db-tech-uk/go-geos-draw/geom"
@@ -40,6 +41,10 @@ type MapLabel struct {
 	Dimensions    MapLabelDimensions
 	Built         *bool
 	ShouldSplitFn func(s string) bool
+
+	// FontHeight is OS's text size class for named places ("Small",
+	// "Medium", "Large", "Extra Large"), used to rank labels; empty otherwise.
+	FontHeight string
 }
 
 type MapLabelDimensions struct {
@@ -227,6 +232,19 @@ func (l MapLabel) DrawText(gc *draw2dimg.GraphicContext) error {
 	// set font before label
 	fonts.SetFont(gc, l.TypeFace)
 
+	for i, pos := range l.linePositions() {
+		err := geom.DrawString(gc, pos, l.Rotation, l.Lines[i])
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// linePositions returns where DrawText starts each line: the left end of its
+// baseline, in tile pixels. DrawString rotates each line about this point.
+func (l MapLabel) linePositions() [][]float64 {
 	labelCenter := *l.Dimensions.Center
 	longestLineWidth := *l.Dimensions.TextWidth
 	lineHeight := *l.Dimensions.LineHeight
@@ -244,7 +262,8 @@ func (l MapLabel) DrawText(gc *draw2dimg.GraphicContext) error {
 	startX := labelCenter[0] - longestLineWidth/2 + border // indent by border
 	startY := labelCenter[1] - yOffset
 
-	// write the lines
+	positions := make([][]float64, 0, len(l.Lines))
+
 	for i, w := range l.Lines {
 		lineSpaceDiff := longestLineWidth - l.LineData[w].Width
 
@@ -254,13 +273,44 @@ func (l MapLabel) DrawText(gc *draw2dimg.GraphicContext) error {
 			lineY += lineHeight
 		}
 
-		err := geom.DrawString(gc, []float64{lineX, lineY}, l.Rotation, w)
-		if err != nil {
-			return err
+		positions = append(positions, []float64{lineX, lineY})
+	}
+
+	return positions
+}
+
+// Footprint is the area (tile pixels) the label covers when drawn. For level
+// text that is its envelope; rotated text is drawn turned about the start of
+// each line (see DrawString), well outside the level envelope, so its
+// footprint is the hull of each line's box turned the same way.
+func (l MapLabel) Footprint() *geos.Geom {
+	if l.Rotation == 0 || l.Dimensions.Envelope == nil || l.FaceMetrics == nil {
+		return l.Dimensions.Envelope
+	}
+
+	radians := l.Rotation * math.Pi / 180
+	cos, sin := math.Cos(radians), math.Sin(radians)
+	border := *l.Dimensions.Border
+	ascent, descent := l.FaceMetrics.Ascent+border, l.FaceMetrics.Descent+border
+
+	points := make([]string, 0, 4*len(l.Lines))
+
+	for i, pos := range l.linePositions() {
+		width := l.LineData[l.Lines[i]].Width
+
+		for _, corner := range [][2]float64{{-border, -ascent}, {width + border, -ascent}, {width + border, descent}, {-border, descent}} {
+			x := pos[0] + corner[0]*cos - corner[1]*sin
+			y := pos[1] + corner[0]*sin + corner[1]*cos
+			points = append(points, fmt.Sprintf("(%v %v)", x, y))
 		}
 	}
 
-	return nil
+	hull, err := geos.NewGeomFromWKT("MULTIPOINT(" + strings.Join(points, ",") + ")")
+	if err != nil {
+		return l.Dimensions.Envelope
+	}
+
+	return hull.ConvexHull()
 }
 
 func ShouldSplit(s string) bool {

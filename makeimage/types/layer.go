@@ -3,6 +3,7 @@ package types
 import (
 	"image/color"
 
+	"github.com/db-tech-uk/go-text/fonts"
 	"github.com/twpayne/go-geos"
 )
 
@@ -64,6 +65,12 @@ type ImageLayer struct {
 	Zoom       float64
 	Geometries MapLayerGeometries
 	Labels     MapLayerLabels
+
+	// FaceCache holds the font faces (in TypeFace.Face) made for this
+	// layer's labels, by font and size. A layer has only a few combinations
+	// but many labels, and making a face is costly. Faces are not safe for
+	// concurrent use; a layer belongs to a single request.
+	FaceCache map[string]fonts.TypeFace
 }
 
 type ImageAsset struct {

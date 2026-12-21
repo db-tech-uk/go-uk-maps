@@ -12,8 +12,8 @@ import (
 )
 
 // tileBox is the tile in map coordinates. Lines entirely outside it were only
-// fetched for their names (layerdata fetches named roads from a margin), so
-// their geometry and road numbers, which cannot appear in the tile, are skipped.
+// fetched for their labels (layerdata fetches labelled roads from a margin),
+// so their geometry, which cannot appear in the tile, is skipped.
 func prepareLayerArtifacts(gc *draw2dimg.GraphicContext, m draw.Image, l *types.ImageLayer, d []layerdata.LayerData, featCodeOrder *[]types.FeatCode, tileBox *geos.Box2D, scale func(x, y float64) (float64, float64)) (types.AssetsAdded, error) {
 	assetsAdded := make(types.AssetsAdded)
 
@@ -28,16 +28,16 @@ func prepareLayerArtifacts(gc *draw2dimg.GraphicContext, m draw.Image, l *types.
 		}
 
 		isLine := a.GeomType == geos.TypeIDLineString || a.GeomType == geos.TypeIDMultiLineString
-		namesOnly := isLine && !a.Geometry.Bounds().Intersects(tileBox)
+		labelsOnly := isLine && !a.Geometry.Bounds().Intersects(tileBox)
 
-		if !namesOnly {
+		if !labelsOnly {
 			assetsAdded, err = prepareGeom(m, l, assetsAdded, a, scale)
 			if err != nil {
 				return types.AssetsAdded{}, err
 			}
 		}
 
-		err = prepareLabel(gc, l, a, namesOnly, scale)
+		err = prepareLabel(gc, l, a, scale)
 		if err != nil {
 			return types.AssetsAdded{}, err
 		}

@@ -1,0 +1,523 @@
+package makeimage
+
+import (
+	"fmt"
+	"math"
+	"sort"
+
+	"github.com/db-tech-uk/go-geos-draw/geom"
+	"github.com/db-tech-uk/go-text/fonts"
+	"github.com/llgcode/draw2d"
+	"github.com/llgcode/draw2d/draw2dimg"
+	"github.com/twpayne/go-geos"
+
+	apitypes "go-uk-maps/api/types"
+	"go-uk-maps/makeimage/types"
+)
+
+// Label priorities, most important first. Every label of every layer is
+// placed in this order, and a label is left out if it overlaps one already
+// placed, so a more important label always wins a collision.
+const (
+	prioMotorwayJunction = iota
+	prioPlaceLarge
+	prioRoadNumber
+	prioPlaceMedium
+	prioRoadName
+	prioOtherPoint // small place names, stations, sites and other point labels
+	prioSpotHeight
+)
+
+// Repeat rules keep copies of the same label apart. They are decided per
+// cell of a grid fixed to the map (cell sizes in pixels at the tile's zoom):
+// at most one copy of a label per cell, so whether a copy is placed depends
+// only on the candidates in its cell, which every tile overlapping the cell
+// has fetched. (A rule like "not within N pixels of a placed copy" chains:
+// each decision depends on earlier ones further and further away, beyond any
+// margin, and neighbouring tiles disagree.) Copies in neighbouring cells are
+// also kept repeatMinPixels apart, a short rule whose chains stay local.
+const (
+	nameCellPixels       = 250.0 // the same road name
+	pointCellPixels      = 200.0 // the same point label text
+	roadNumberCellPixels = 300.0 // the same road number
+	junctionCellPixels   = 300.0 // the same motorway junction number
+	repeatMinPixels      = 100.0
+
+	roadNumberSpacingPixels = 70.0 // any two road numbers
+
+	// anchorSpacingPixels is the least distance between the anchors offered
+	// for one road name.
+	anchorSpacingPixels = 50.0
+)
+
+// repeatRule limits copies of labels sharing key: at most one per grid cell
+// of cellPixels (if set), and none within minDistance pixels of another.
+type repeatRule struct {
+	key         string
+	cellPixels  float64
+	minDistance float64
+}
+
+// sameLabel is the rule for copies of one label.
+func sameLabel(key string, cellPixels float64) repeatRule {
+	return repeatRule{key: key, cellPixels: cellPixels, minDistance: repeatMinPixels}
+}
+
+// labelCandidate is a label that may be placed. place lays it out, returning
+// the area it covers (in tile pixels) and how to draw it, or ok=false if it
+// cannot be laid out.
+type labelCandidate struct {
+	priority int
+	rank     int    // within a priority, lower first (road class, font size)
+	key      string // then by key, which depends only on the feature, so the
+	// order is the same in every tile whatever data each one fetched
+	seq int // finally the order candidates were generated in
+
+	// anchor, if set, is a point (tile pixels) the label is known to cover,
+	// so collisions and repeat rules can be checked before laying it out.
+	anchor *geos.Geom
+
+	// mapX, mapY place the label in its repeat rule cells (map coordinates,
+	// so the cells are the same in every tile).
+	mapX, mapY float64
+	repeats    []repeatRule
+	place      func() (footprint *geos.Geom, draw func() error, ok bool)
+}
+
+// placedLabel is a label that was placed: the area it covers (tile pixels)
+// and how to draw it.
+type placedLabel struct {
+	footprint *geos.Geom
+	draw      func() error
+}
+
+// placeLabels places the labels of every layer and draws those that touch the
+// tile.
+func placeLabels(r apitypes.TileRequest, gc *draw2dimg.GraphicContext, layers []*types.ImageLayer, featCodeOrder []types.FeatCode, obstacles []*geos.Geom, scale func(x, y float64) (float64, float64)) error {
+	tileWidth, _ := r.Dims()
+	metresPerPixel := tileWidth / r.TileWidth
+
+	for _, p := range decideLabels(gc, layers, featCodeOrder, obstacles, scale, metresPerPixel) {
+		if !p.footprint.Intersects(r.TileGeom) {
+			continue
+		}
+
+		if err := p.draw(); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// decideLabels decides which labels of every layer are placed.
+//
+// Every decision is the same in every tile, so a label crossing a tile edge
+// is drawn by both tiles, each painting its own part: candidates come from the
+// tile and from a margin around it (layerdata fetches labelled features from a
+// margin), they are taken in a fixed order (priority, then the fixed data
+// order), a label is left out if it overlaps one already placed (or an
+// obstacle) or breaks a repeat rule, and placed labels are kept, and count as
+// obstacles, whether or not they touch this tile.
+func decideLabels(gc *draw2dimg.GraphicContext, layers []*types.ImageLayer, featCodeOrder []types.FeatCode, obstacles []*geos.Geom, scale func(x, y float64) (float64, float64), metresPerPixel float64) []placedLabel {
+	var candidates []labelCandidate
+
+	add := func(c labelCandidate) {
+		c.seq = len(candidates)
+		candidates = append(candidates, c)
+	}
+
+	for _, l := range layers {
+		for _, f := range featCodeOrder {
+			for _, key := range l.Labels.LabelsOrder[f] {
+				add(pointCandidate(gc, l.Labels.Labels[f][key], scale))
+			}
+
+			for _, key := range l.Labels.NumbersOrder[f] {
+				add(numberCandidate(gc, l.Labels.Numbers[f][key]))
+			}
+
+			for _, key := range l.Labels.PointsOrder[f] {
+				add(pointCandidate(gc, l.Labels.Points[f][key], scale))
+			}
+
+			roadNameCandidates(gc, l.Labels.NamesOrder[f], l.Labels.Names[f], scale, add)
+		}
+	}
+
+	sort.SliceStable(candidates, func(i, j int) bool {
+		a, b := candidates[i], candidates[j]
+		if a.priority != b.priority {
+			return a.priority < b.priority
+		}
+		if a.rank != b.rank {
+			return a.rank < b.rank
+		}
+		if a.key != b.key {
+			return a.key < b.key
+		}
+
+		return a.seq < b.seq
+	})
+
+	index := newLabelIndex(metresPerPixel)
+	for _, o := range obstacles {
+		index.add(o)
+	}
+
+	var placed []placedLabel
+
+	for _, c := range candidates {
+		// a label covers its anchor, so an anchor that is already too close to
+		// a repeat, or already inside a placed label, settles it without the
+		// layout (the same decision, much cheaper)
+		if c.anchor != nil && (index.repeats(c, c.anchor) || index.overlaps(c.anchor)) {
+			continue
+		}
+
+		footprint, draw, ok := c.place()
+		if !ok || index.overlaps(footprint) || index.repeats(c, footprint) {
+			continue
+		}
+
+		index.add(footprint)
+		index.record(c, footprint)
+		placed = append(placed, placedLabel{footprint: footprint, draw: draw})
+	}
+
+	return placed
+}
+
+// pointCandidate is a label centred on a point: a place name, spot height,
+// station, site and so on.
+func pointCandidate(gc *draw2dimg.GraphicContext, l types.MapLabel, scale func(x, y float64) (float64, float64)) labelCandidate {
+	priority, rank := prioOtherPoint, 0
+
+	switch {
+	case l.FeatCode == types.FEAT_HEIGHTED_POINT: //nolint:misspell
+		priority = prioSpotHeight
+	case l.FontHeight == "Extra Large":
+		priority = prioPlaceLarge
+	case l.FontHeight == "Large":
+		priority, rank = prioPlaceLarge, 1
+	case l.FontHeight == "Medium":
+		priority = prioPlaceMedium
+	}
+
+	return labelCandidate{
+		priority: priority,
+		rank:     rank,
+		key:      featureKey(l),
+		mapX:     l.Geometry.X(),
+		mapY:     l.Geometry.Y(),
+		repeats:  []repeatRule{sameLabel("point:"+l.Label, pointCellPixels)},
+		place: func() (*geos.Geom, func() error, bool) {
+			footprint := l.Footprint()
+			if footprint == nil {
+				return nil, nil, false
+			}
+
+			return footprint, func() error {
+				setLabelFont(gc, &l)
+
+				if err := geom.DrawPoint(gc, l.Geometry, l.Radius, l.FillCol, l.Thickness, l.LineCol, scale); err != nil {
+					return err
+				}
+
+				return l.DrawText(gc)
+			}, true
+		},
+	}
+}
+
+// numberCandidate is a road number or motorway junction number in a box.
+func numberCandidate(gc *draw2dimg.GraphicContext, l types.MapLabel) labelCandidate {
+	c := labelCandidate{
+		priority: prioRoadNumber,
+		rank:     roadClassRank(l.FeatCode),
+		key:      featureKey(l),
+		repeats: []repeatRule{
+			sameLabel("number:"+l.Label, roadNumberCellPixels),
+			{key: "numbers", minDistance: roadNumberSpacingPixels},
+		},
+	}
+
+	// a junction is a point; a road number sits at the middle of its road
+	centre := l.Geometry.Centroid()
+	c.mapX, c.mapY = centre.X(), centre.Y()
+
+	if l.FeatCode == types.FEAT_MOTORWAY_JN {
+		c.priority, c.rank = prioMotorwayJunction, 0
+		c.repeats = []repeatRule{sameLabel("junction:"+l.Label, junctionCellPixels)}
+	}
+
+	c.place = func() (*geos.Geom, func() error, bool) {
+		if l.Dimensions.Envelope == nil {
+			return nil, nil, false
+		}
+
+		return l.Dimensions.Envelope, func() error {
+			setLabelFont(gc, &l)
+
+			if err := l.DrawBackground(gc); err != nil {
+				return err
+			}
+
+			return l.DrawText(gc)
+		}, true
+	}
+
+	return c
+}
+
+// roadNameCandidates offers a candidate for each feature of each road name,
+// anchored at the feature's midpoint and laid out along the road joined from
+// every feature sharing the name (see placeRoadNameAt). Features are offered
+// longest first, so the longest stretches are tried first.
+func roadNameCandidates(gc *draw2dimg.GraphicContext, order []string, labels map[string]types.MapLabel, scale func(x, y float64) (float64, float64), add func(labelCandidate)) {
+	byName := make(map[string][]types.MapLabel)
+	var names []string
+
+	for _, key := range order {
+		l := labels[key]
+		if _, seen := byName[l.Label]; !seen {
+			names = append(names, l.Label)
+		}
+		byName[l.Label] = append(byName[l.Label], l)
+	}
+
+	for _, name := range names {
+		features := byName[name]
+
+		sort.SliceStable(features, func(i, j int) bool {
+			li, lj := features[i].Geometry.Length(), features[j].Geometry.Length()
+			if li != lj {
+				return li > lj
+			}
+
+			return features[i].ID < features[j].ID
+		})
+
+		geoms := make([]*geos.Geom, len(features))
+		for i, l := range features {
+			geoms[i] = l.Geometry
+		}
+		chains := roadChains(geoms)
+
+		// road names aren't bold
+		tf := features[0].TypeFace
+		face := fonts.GetFace(gc, draw2d.FontData{
+			Name:   tf.Name,
+			Family: draw2d.FontFamilySans,
+			Style:  draw2d.FontStyleNormal,
+		}, tf.Size)
+		tf.Face = face
+
+		var offered []*geos.Geom
+
+		for _, l := range features {
+			anchor := midpoint(l.Geometry)
+			if anchor == nil {
+				continue
+			}
+
+			ax, ay := scale(anchor.X(), anchor.Y())
+
+			// OS splits a street into many short features, so neighbouring
+			// anchors are often only a few pixels apart and would give almost
+			// the same layout; offer only anchors anchorSpacingPixels apart
+			// (decided by the fixed feature order, so the same in every tile)
+			point := geos.NewPointFromXY(ax, ay)
+			if tooClose(offered, point, anchorSpacingPixels) {
+				continue
+			}
+			offered = append(offered, point)
+
+			add(labelCandidate{
+				priority: prioRoadName,
+				rank:     roadClassRank(l.FeatCode),
+				// the name, then longest feature first, as offered
+				key:     fmt.Sprintf("%s|%020.6f|%s", name, 1e12-l.Geometry.Length(), l.ID),
+				anchor:  point,
+				mapX:    anchor.X(),
+				mapY:    anchor.Y(),
+				repeats: []repeatRule{sameLabel("name:"+name, nameCellPixels)},
+				place: func() (*geos.Geom, func() error, bool) {
+					chain := nearest(chains, anchor)
+					if chain == nil {
+						return nil, nil, false
+					}
+
+					fonts.SetFont(gc, tf)
+					glyphs, footprint, ok := placeRoadNameAt(gc, name, chain, anchor, scale, tf)
+					if !ok {
+						return nil, nil, false
+					}
+
+					return footprint, func() error {
+						fonts.SetFont(gc, tf)
+
+						for _, glyph := range glyphs {
+							if err := geom.DrawRune(gc, glyph.Pos, face, glyph.Rotation, glyph.Char); err != nil {
+								return err
+							}
+						}
+
+						return nil
+					}, true
+				},
+			})
+		}
+	}
+}
+
+// featureKey orders labels of one priority and rank by feature, the same way
+// in every tile.
+func featureKey(l types.MapLabel) string {
+	return fmt.Sprintf("%08d|%s", l.FeatCode, l.ID)
+}
+
+func tooClose(points []*geos.Geom, p *geos.Geom, distance float64) bool {
+	for _, q := range points {
+		if p.Distance(q) < distance {
+			return true
+		}
+	}
+
+	return false
+}
+
+func setLabelFont(gc *draw2dimg.GraphicContext, l *types.MapLabel) {
+	if l.TypeFace.Face == nil {
+		l.TypeFace.Face = fonts.GetFace(gc, l.TypeFace.FontData, l.TypeFace.Size)
+	}
+
+	fonts.SetFont(gc, l.TypeFace)
+}
+
+// roadClassRank orders road labels by road class, most important first.
+func roadClassRank(f types.FeatCode) int {
+	switch f { //nolint:exhaustive // every other feature code ranks last
+	case types.FEAT_MOTORWAY, types.FEAT_MOTORWAY_COLLAPSED_DUAL_CARRIAGEWAY:
+		return 0
+	case types.FEAT_PRIMARY_ROAD, types.FEAT_PRIMARY_ROAD_COLLAPSED_DUAL_CARRIAGEWAY:
+		return 1
+	case types.FEAT_A_ROAD, types.FEAT_A_ROAD_COLLAPSED_DUAL_CARRIAGEWAY:
+		return 2
+	case types.FEAT_B_ROAD, types.FEAT_B_ROAD_COLLAPSED_DUAL_CARRIAGEWAY:
+		return 3
+	case types.FEAT_MINOR_ROAD, types.FEAT_MINOR_ROAD_COLLAPSED_DUAL_CARRIAGEWAY:
+		return 4
+	case types.FEAT_LOCAL_STREET:
+		return 5
+	case types.FEAT_PRIVATE_ROAD:
+		return 6
+	case types.FEAT_PEDESTRIAN_STREET:
+		return 7
+	}
+
+	return 8
+}
+
+// labelIndex holds placed labels (tile pixels) for collision and repeat
+// checks, bucketed on a grid so each check only looks at nearby labels.
+type labelIndex struct {
+	cells  map[[2]int][]int
+	geoms  []*geos.Geom
+	boxes  []*geos.Box2D
+	placed map[string][]*geos.Geom
+
+	// repeat rule cells taken, and the metres per pixel that size them
+	taken          map[string]bool
+	metresPerPixel float64
+}
+
+const labelIndexCell = 64.0
+
+func newLabelIndex(metresPerPixel float64) *labelIndex {
+	return &labelIndex{
+		cells:          make(map[[2]int][]int),
+		placed:         make(map[string][]*geos.Geom),
+		taken:          make(map[string]bool),
+		metresPerPixel: metresPerPixel,
+	}
+}
+
+func cellRange(b *geos.Box2D) (int, int, int, int) {
+	return int(math.Floor(b.MinX / labelIndexCell)), int(math.Floor(b.MinY / labelIndexCell)),
+		int(math.Floor(b.MaxX / labelIndexCell)), int(math.Floor(b.MaxY / labelIndexCell))
+}
+
+func (ix *labelIndex) add(g *geos.Geom) {
+	i := len(ix.geoms)
+	b := g.Bounds()
+	ix.geoms = append(ix.geoms, g)
+	ix.boxes = append(ix.boxes, b)
+
+	x0, y0, x1, y1 := cellRange(b)
+	for x := x0; x <= x1; x++ {
+		for y := y0; y <= y1; y++ {
+			ix.cells[[2]int{x, y}] = append(ix.cells[[2]int{x, y}], i)
+		}
+	}
+}
+
+// overlaps reports whether g overlaps any label or obstacle in the index.
+func (ix *labelIndex) overlaps(g *geos.Geom) bool {
+	b := g.Bounds()
+	checked := make(map[int]bool)
+
+	x0, y0, x1, y1 := cellRange(b)
+	for x := x0; x <= x1; x++ {
+		for y := y0; y <= y1; y++ {
+			for _, i := range ix.cells[[2]int{x, y}] {
+				if checked[i] {
+					continue
+				}
+				checked[i] = true
+
+				if b.Intersects(ix.boxes[i]) && g.Intersects(ix.geoms[i]) {
+					return true
+				}
+			}
+		}
+	}
+
+	return false
+}
+
+// ruleCell names the grid cell (fixed to the map) of a candidate under rule.
+func (ix *labelIndex) ruleCell(rule repeatRule, c labelCandidate) string {
+	size := rule.cellPixels * ix.metresPerPixel
+
+	return fmt.Sprintf("%s|%d|%d", rule.key, int64(math.Floor(c.mapX/size)), int64(math.Floor(c.mapY/size)))
+}
+
+// repeats reports whether placing candidate c, covering g, would break one
+// of its repeat rules.
+func (ix *labelIndex) repeats(c labelCandidate, g *geos.Geom) bool {
+	for _, rule := range c.repeats {
+		if rule.cellPixels > 0 && ix.taken[ix.ruleCell(rule, c)] {
+			return true
+		}
+
+		if rule.minDistance > 0 {
+			for _, other := range ix.placed[rule.key] {
+				if g.Distance(other) < rule.minDistance {
+					return true
+				}
+			}
+		}
+	}
+
+	return false
+}
+
+func (ix *labelIndex) record(c labelCandidate, g *geos.Geom) {
+	for _, rule := range c.repeats {
+		if rule.cellPixels > 0 {
+			ix.taken[ix.ruleCell(rule, c)] = true
+		}
+		ix.placed[rule.key] = append(ix.placed[rule.key], g)
+	}
+}

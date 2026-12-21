@@ -1,6 +1,8 @@
 package makeimage
 
 import (
+	"fmt"
+
 	"github.com/db-tech-uk/go-text/fonts"
 	"github.com/llgcode/draw2d"
 	"github.com/llgcode/draw2d/draw2dimg"
@@ -45,6 +47,24 @@ func GetTypeFace(gc *draw2dimg.GraphicContext, l *types.ImageLayer, t types.Text
 		},
 		Spacing:  fontSpacing,
 		FontData: fontData,
-		Face:     fonts.GetFace(gc, fontData, fontSize),
+		Face:     layerFace(gc, l, fontData, fontSize).Face,
 	}
+}
+
+// layerFace returns a TypeFace holding the font face for fontData at size,
+// made once per layer.
+func layerFace(gc *draw2dimg.GraphicContext, l *types.ImageLayer, fontData draw2d.FontData, size float64) fonts.TypeFace {
+	key := fmt.Sprintf("%s|%d|%d|%v", fontData.Name, fontData.Family, fontData.Style, size)
+
+	cached, ok := l.FaceCache[key]
+	if !ok {
+		cached = fonts.TypeFace{Face: fonts.GetFace(gc, fontData, size)}
+
+		if l.FaceCache == nil {
+			l.FaceCache = make(map[string]fonts.TypeFace)
+		}
+		l.FaceCache[key] = cached
+	}
+
+	return cached
 }

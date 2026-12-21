@@ -166,8 +166,8 @@ func expandedArea(db database.StorageEngine, tile *geos.Geom, margin float64) fe
 	)
 }
 
-// namedRoadsOnly restricts a query to roads that carry a name.
-const namedRoadsOnly = " AND distname IS NOT NULL AND distname <> ''"
+// labelledRoadsOnly restricts a query to roads that carry a name or a number.
+const labelledRoadsOnly = " AND ((distname IS NOT NULL AND distname <> '') OR (roadnumber IS NOT NULL AND roadnumber <> ''))"
 
 func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targetTileGeom *geos.Geom, layersToLoad []string, metresPerPixel float64) (map[string][]LayerData, error) {
 	records := make(map[string][]LayerData)
@@ -205,12 +205,12 @@ func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targe
 			return records, err
 		}
 
-		// Road names are laid out along their whole road and can reach into
-		// this tile from roads outside it, and whether a name is repeated
-		// depends on its neighbours, so named roads are also fetched from a
-		// margin around the tile (see makeimage.placeRoadName).
+		// Road names and numbers can reach into this tile from roads outside
+		// it, and whether a label is drawn depends on the labels around it, so
+		// roads with a name or number are also fetched from a margin around
+		// the tile (see makeimage.placeLabels).
 		if layerName == layerRoad {
-			if err := fetchInto(db, layerName, fields, orderBy, expandedArea(db, targetTileGeom, labelMargin), namedRoadsOnly, seen, &items); err != nil {
+			if err := fetchInto(db, layerName, fields, orderBy, expandedArea(db, targetTileGeom, labelMargin), labelledRoadsOnly, seen, &items); err != nil {
 				return records, err
 			}
 		}

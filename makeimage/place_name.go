@@ -11,10 +11,6 @@ import (
 	"github.com/twpayne/go-geos"
 )
 
-// nameRepeatPixels is how close (in pixels) a road name may come to a placed
-// copy of the same name before it is left out.
-const nameRepeatPixels = 200.0
-
 // placeRoadNameAt lays a road name out along chain (a road, in map
 // coordinates), centred on anchor (a point on it), in tile pixels. It returns
 // the glyphs and the area they cover (the convex hull of every glyph's box), or
@@ -136,18 +132,6 @@ func lineString(coords [][]float64) (*geos.Geom, error) {
 	}
 
 	return geos.NewGeomFromWKT("LINESTRING(" + strings.Join(points, ",") + ")")
-}
-
-// repeatsName reports whether footprint comes within nameRepeatPixels of an
-// already placed copy of the same name.
-func repeatsName(placed []*geos.Geom, footprint *geos.Geom) bool {
-	for _, other := range placed {
-		if footprint.Distance(other) < nameRepeatPixels {
-			return true
-		}
-	}
-
-	return false
 }
 
 // scaleLines converts a (multi)line from map coordinates to tile pixels,

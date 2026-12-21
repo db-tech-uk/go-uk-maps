@@ -75,11 +75,27 @@ func DrawImage(r apitypes.TileRequest, layerOrder []string, layerData map[string
 	// requests (data race) and made label priority depend on render history.
 	featCodeOrder := []types.FeatCode{}
 
+	// Geometry first, layer by layer; then every layer's labels together, on
+	// top, so labels of all kinds can keep clear of each other (placeLabels).
+	var layers []*types.ImageLayer
+	var obstacles []*geos.Geom
+
 	for _, layerName := range layerOrder {
-		err := drawLayer(r, m, gc, zoom, layerName, layerData[layerName], &featCodeOrder, scale)
+		layer, assets, err := prepareLayer(r, m, gc, zoom, layerName, layerData[layerName], &featCodeOrder, scale)
 		if err != nil {
 			return &tileImage, err
 		}
+
+		if err := drawLayerGeometries(gc, layer.Geometries, scale); err != nil {
+			return &tileImage, err
+		}
+
+		layers = append(layers, layer)
+		obstacles = append(obstacles, iconBoxes(assets)...)
+	}
+
+	if err := placeLabels(r, gc, layers, featCodeOrder, obstacles, scale); err != nil {
+		return &tileImage, err
 	}
 	tileImage = m
 
