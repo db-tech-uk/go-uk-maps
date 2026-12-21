@@ -98,4 +98,12 @@ type MapGeom struct {
 	// a line down the middle of the road, drawn over its fill; none if 0
 	CentreWidth float64
 	CentreCol   color.RGBA
+
+	// dash and gap lengths in pixels, for a dashed line; solid if empty
+	Dash []float64
+
+	// ticks drawn across the line, in pixels; none if TickSpacing is 0
+	TickLength  float64
+	TickSpacing float64
+	TickWidth   float64
 }

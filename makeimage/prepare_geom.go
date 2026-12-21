@@ -59,6 +59,8 @@ func prepareGeom(m draw.Image, l *types.ImageLayer, assetsAdded types.AssetsAdde
 		}
 	} else {
 		lineScale := types.LineScale(l.Zoom)
+		renderType := a.ShapeType.RenderType
+		thickness := max(a.RenderType.LineThickness*lineScale, types.MinLinePixels[renderType])
 		mg := types.MapGeom{
 			ID:          a.ID,
 			LayerType:   a.LayerType,
@@ -68,10 +70,20 @@ func prepareGeom(m draw.Image, l *types.ImageLayer, assetsAdded types.AssetsAdde
 			LineCol:     a.ShapeType.LineCol,
 			FillCol:     a.ShapeType.FillCol,
 			Radius:      a.RenderType.DotRadius * lineScale,
-			Thickness:   max(a.RenderType.LineThickness*lineScale, types.MinLinePixels[a.ShapeType.RenderType]),
+			Thickness:   thickness,
 			StrokeWidth: a.RenderType.StrokeWidth * lineScale,
-			CentreWidth: types.CentreLines[a.ShapeType.RenderType] * lineScale,
+			CentreWidth: types.CentreLines[renderType] * lineScale,
 			CentreCol:   colours.White,
+		}
+
+		for _, d := range types.LineDashes[renderType] {
+			mg.Dash = append(mg.Dash, d*thickness)
+		}
+
+		if t, ok := types.RailTicks[renderType]; ok {
+			mg.TickLength = t.Length * lineScale
+			mg.TickSpacing = t.Spacing * lineScale
+			mg.TickWidth = t.Width * lineScale
 		}
 
 		switch gtype {

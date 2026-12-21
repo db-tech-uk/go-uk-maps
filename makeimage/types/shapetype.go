@@ -82,7 +82,7 @@ var ShapeTypes = map[FeatCode]ShapeType{
 	FEAT_NARROW_GAGUE_RAILWAY: {colours.White, colours.OsRailway, NO_LABEL, "rline_narrow", LABEL}, // Narrow Gauge Railway : Line
 
 	// RailwayTunnel.shp
-	FEAT_RAIL_TUNNEL_ALIGNMENT: {colours.White, colours.OsRailway, NO_LABEL, "rline_tunnel", LABEL}, // Rail Tunnel Alignment : Line
+	FEAT_RAIL_TUNNEL_ALIGNMENT: {colours.White, colours.OsRailwayTunnel, NO_LABEL, "rline_tunnel", LABEL}, // Rail Tunnel Alignment : Line
 
 	// RailwayStation.shp
 	FEAT_LIGHT_RAPID_TRANSIT_STATION:                                {colours.OsSymbolOutline, colours.OsTramStop, LINE, "lrt_station", LABEL},           // Light Rapid Transit Station
