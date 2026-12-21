@@ -16,7 +16,7 @@ go build go-uk-maps.go
 
 ```
 ./go-uk-maps -v -dbengine pgsql
-./go-uk-maps -v -dbengine mysql -dbhost 127.0.0.1 -dbport 3307
+./go-uk-maps -v -dbengine mysql -dbhost 127.0.0.1 -dbport 3308
 ./go-uk-maps -vv -dbengine sqlite -dbfolder ../go-uk-maps-import/db
 ```
 
@@ -43,14 +43,14 @@ Decide labels ahead of time with `-labels-prewarm` (National Grid metres,
 `minE,minN,maxE,maxN`, or `all` for every 100km square with data), then exit:
 
 ```
-./go-uk-maps -v -dbengine mysql -dbhost 127.0.0.1 -dbport 3307 -labels-prewarm all -labels-workers 16
+./go-uk-maps -v -dbengine mysql -dbhost 127.0.0.1 -dbport 3308 -labels-prewarm all -labels-workers 16
 ```
 
 Labels are decided from the map data, so after importing the data again,
 forget the stored labels with `-labels-clear` (then prewarm again if wanted):
 
 ```
-./go-uk-maps -dbengine mysql -dbhost 127.0.0.1 -dbport 3307 -labels-clear
+./go-uk-maps -dbengine mysql -dbhost 127.0.0.1 -dbport 3308 -labels-clear
 ```
 
 Changes to how labels are placed or styled must change `labelblocks.Version`,
