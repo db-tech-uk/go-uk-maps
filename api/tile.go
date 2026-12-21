@@ -34,22 +34,27 @@ func tileHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	writeImage(w, *tile, tileRequest.Format, tileRequest.Quality)
+}
+
+// writeImage encodes img as format (png, or jpeg at quality) and sends it.
+func writeImage(w http.ResponseWriter, img image.Image, format string, quality int) {
 	buffer := new(bytes.Buffer)
 	var contentType string
+	var err error
 
-	switch tileRequest.Format {
+	switch format {
 	case "png":
 		contentType = "image/png"
-		err = png.Encode(buffer, *tile)
+		err = png.Encode(buffer, img)
 
 	default:
-		quality := tileRequest.Quality
 		if quality == 0 {
 			quality = 100
 		}
 
 		contentType = "image/jpeg"
-		err = jpeg.Encode(buffer, *tile, &jpeg.Options{Quality: quality})
+		err = jpeg.Encode(buffer, img, &jpeg.Options{Quality: quality})
 	}
 
 	if err != nil {
@@ -82,9 +87,12 @@ func writeError(w http.ResponseWriter, rcode int, err error) {
 	// Headers must be set before WriteHeader, or they are ignored.
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(rcode)
 
-	w.Write(body) //nolint:errcheck
+	// Plain text that browsers may not sniff as HTML, so an error that quotes
+	// the request cannot run as a page.
+	w.Write(body) //nolint:errcheck,gosec
 }
 
 func makeTile(db database.StorageEngine, r types.TileRequest) (*image.Image, error) {
