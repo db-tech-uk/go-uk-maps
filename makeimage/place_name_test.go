@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/db-tech-uk/go-text/fonts"
+	"github.com/db-tech-uk/go-text/text"
 	"github.com/llgcode/draw2d"
 	"github.com/llgcode/draw2d/draw2dimg"
 	"github.com/twpayne/go-geos"
@@ -60,11 +61,11 @@ func TestTextScale(t *testing.T) {
 }
 
 func TestPlaceRoadNameAtCentresOnAnchor(t *testing.T) {
-	gc, tf := testTypeFace(t)
+	_, tf := testTypeFace(t)
 	road := mustWKT(t, "LINESTRING(0 100,400 100)")
 	anchor := mustWKT(t, "POINT(200 100)")
 
-	glyphs, footprint, ok := placeRoadNameAt(gc, "King Street", road, anchor, tileScale(0), tf)
+	glyphs, footprint, ok := placeRoadNameAt("King Street", road, anchor, 0, tileScale(0), tf)
 	if !ok {
 		t.Fatal("expected the name to be placed")
 	}
@@ -81,11 +82,11 @@ func TestPlaceRoadNameAtCentresOnAnchor(t *testing.T) {
 
 // Near the end of a road the name moves back along it rather than running off.
 func TestPlaceRoadNameAtStaysOnRoad(t *testing.T) {
-	gc, tf := testTypeFace(t)
+	_, tf := testTypeFace(t)
 	road := mustWKT(t, "LINESTRING(0 100,150 100)")
 	anchor := mustWKT(t, "POINT(145 100)")
 
-	_, footprint, ok := placeRoadNameAt(gc, "King Street", road, anchor, tileScale(0), tf)
+	_, footprint, ok := placeRoadNameAt("King Street", road, anchor, 0, tileScale(0), tf)
 	if !ok {
 		t.Fatal("expected the name to be placed")
 	}
@@ -96,9 +97,9 @@ func TestPlaceRoadNameAtStaysOnRoad(t *testing.T) {
 }
 
 func TestPlaceRoadNameAtTooShort(t *testing.T) {
-	gc, tf := testTypeFace(t)
+	_, tf := testTypeFace(t)
 
-	if _, _, ok := placeRoadNameAt(gc, "Huddersfield Road", mustWKT(t, "LINESTRING(0 0,20 0)"), mustWKT(t, "POINT(10 0)"), tileScale(0), tf); ok {
+	if _, _, ok := placeRoadNameAt("Huddersfield Road", mustWKT(t, "LINESTRING(0 0,20 0)"), mustWKT(t, "POINT(10 0)"), 0, tileScale(0), tf); ok {
 		t.Error("expected no placement on a road shorter than the name")
 	}
 }
@@ -367,5 +368,48 @@ func TestMapLabelFootprintRotated(t *testing.T) {
 	start := level.Footprint().Bounds().MinX
 	if !turned.Footprint().Intersects(geos.NewPointFromXY(start+1, 100)) && tb.MinX > start+5 {
 		t.Errorf("turned footprint %v does not start near the line start x=%v", tb, start)
+	}
+}
+
+// Zoomed out, a bending road's vertices are a pixel or two apart. Letters are
+// still spaced by their advance along the line: no gaps where the segments are
+// shorter than a letter, as text.TextAlongLine left ("W hit wo rth Road").
+func TestLettersAlongLineEvenOnShortSegments(t *testing.T) {
+	_, tf := testTypeFace(t)
+	label := "Whitworth Road"
+
+	// a gentle arc of 1.5 pixel segments
+	var coords [][]float64
+	for i := 0; i <= 200; i++ {
+		a := float64(i) * 0.004
+		coords = append(coords, []float64{400 * math.Sin(a), 400 - 400*math.Cos(a)})
+	}
+
+	glyphs := lettersAlongLine(label, coords, tf)
+	if len(glyphs) != len([]rune(label)) {
+		t.Fatalf("%d glyphs for %d letters", len(glyphs), len([]rune(label)))
+	}
+
+	lift := fonts.GetFaceMetrics(tf).Height / 3
+	for i := 1; i < len(glyphs); i++ {
+		// back from the lifted baseline to the line, then the gap between letters
+		base := func(g text.TextGlyph) (float64, float64) {
+			r := g.Rotation * math.Pi / 180
+			return g.Pos[0] + math.Sin(r)*lift, g.Pos[1] - math.Cos(r)*lift
+		}
+		x0, y0 := base(glyphs[i-1])
+		x1, y1 := base(glyphs[i])
+		gap := math.Hypot(x1-x0, y1-y0)
+		want := fonts.GetGlyphWidth(tf, glyphs[i-1].Char) + tf.Spacing
+
+		// a chord of the arc is a hair shorter than the distance along it
+		if gap > want+0.01 || gap < want*0.99 {
+			t.Errorf("%q to %q: %.2f px apart, want %.2f", glyphs[i-1].Char, glyphs[i].Char, gap, want)
+		}
+	}
+
+	// and the letters turn with the arc
+	if first, last := glyphs[0].Rotation, glyphs[len(glyphs)-1].Rotation; last <= first {
+		t.Errorf("rotation %.1f to %.1f, want increasing along the arc", first, last)
 	}
 }
