@@ -9,8 +9,8 @@ github.com/db-tech-uk/csync v1.0.4 h1:AGCPvW+2YNSaYZ/bevGVoRX+dGJynLBs8lSVqxI+aY
 github.com/db-tech-uk/csync v1.0.4/go.mod h1:zaTHHYVj1zCzBCBJ/+K6XwSasGdgbr3pwJaRelZmAZ0=
 github.com/db-tech-uk/go-draw v1.0.1 h1:enBiwoeSBbltAoI+zk3Y651ldKRtJKE4STjPoApyP18=
 github.com/db-tech-uk/go-draw v1.0.1/go.mod h1:/B+FGQzCM3IK/CfiLoJesrKMKa4TrxZAkD/+GLeUYQU=
-github.com/db-tech-uk/go-geos-draw v1.0.1 h1:Jk8tU5+sxCHmEi2B+Zs9okaI09T8FrpH+pvZyReuiVM=
-github.com/db-tech-uk/go-geos-draw v1.0.1/go.mod h1:xL13BfuGCLIej/rxLJR5+Ncc1ZKdr1Nz4xSmMip/QD4=
+github.com/db-tech-uk/go-geos-draw v1.0.2 h1:ymYX5bNA6oTaizTV5Z2xpToJqSwrrMn6Qes4HZWgr64=
+github.com/db-tech-uk/go-geos-draw v1.0.2/go.mod h1:xL13BfuGCLIej/rxLJR5+Ncc1ZKdr1Nz4xSmMip/QD4=
 github.com/db-tech-uk/go-logger v1.0.0 h1:yGDUVaNDl4khjigrt9c1TjvuAAZPYuodLocZoY6pBZE=
 github.com/db-tech-uk/go-logger v1.0.0/go.mod h1:LXC8xGamvUfWG4ZIQcjBShHrZl28xGufl+aytRJAcH4=
 github.com/db-tech-uk/go-nationalgrid v1.0.1 h1:xarJCoCDbd41Ts3CtOd5OuT4MP4SN8QDGcD5eKDWPkg=

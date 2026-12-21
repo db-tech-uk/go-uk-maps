@@ -3,7 +3,7 @@ module go-uk-maps
 go 1.27
 
 require (
-	github.com/db-tech-uk/go-geos-draw v1.0.1
+	github.com/db-tech-uk/go-geos-draw v1.0.2
 	github.com/db-tech-uk/go-logger v1.0.0
 	github.com/db-tech-uk/go-nationalgrid v1.0.1
 	github.com/db-tech-uk/go-text v1.1.1
