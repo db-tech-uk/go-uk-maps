@@ -27,6 +27,11 @@ func prepareLabel(gc *draw2dimg.GraphicContext, l *types.ImageLayer, a types.Lay
 		if err != nil {
 			return err
 		}
+
+		// the size class sets the size; water names keep OS's blue
+		if a.FeatCode == types.FEAT_HYDROGRAPHY {
+			labelStyle.LabelTextStyle.Color = types.LabelStyles[types.HYDROGRAPHY].LabelTextStyle.Color
+		}
 		a.LabelStyle = labelStyle
 
 		_, err = GetLabelText(a.LabelText, a.LabelFieldNames[0])

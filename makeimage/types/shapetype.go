@@ -26,19 +26,19 @@ var ShapeTypes = map[FeatCode]ShapeType{
 	FEAT_GLASSHOUSE: {colours.Lightgrey, colours.Lightgrey, LINE, "glasshouse", LABEL}, // Glasshouse
 
 	// Road.shp
-	FEAT_MOTORWAY:                            {colours.Midgrey, colours.Lightblue, LINE, "motorway", MOTORWAY},                // Motorway : Line
-	FEAT_PRIMARY_ROAD:                        {colours.Midgrey, colours.Lightteal, LINE, "primary_road", PRIMARY_ROAD},        // Primary Road : Line
-	FEAT_A_ROAD:                              {colours.Midgrey, colours.Lightpink, LINE, "a_road", A_ROAD},                    // A Road : Line
-	FEAT_B_ROAD:                              {colours.Midgrey, colours.Lightorange, LINE, "b_road", B_ROAD},                  // B Road : Line
-	FEAT_MINOR_ROAD:                          {colours.Midgrey, colours.Lightyellow, LINE, "minor_road", MINOR_ROAD},          // Minor Road : Line
-	FEAT_LOCAL_STREET:                        {colours.Midgrey, colours.Vlightgrey, LINE, "local_street", LOCAL_STREET},       // Local Street : Line
-	FEAT_PRIVATE_ROAD:                        {colours.Midgrey, colours.Vlightgrey, LINE, "priv_road", PRIVATE_ROAD},          // Private Road, Public Access : Line
-	FEAT_PEDESTRIAN_STREET:                   {colours.Midgrey, colours.Vlightgrey, LINE, "pedest_street", PEDESTRIAN_STREET}, // Pedestrianised Street : Line
-	FEAT_MOTORWAY_COLLAPSED_DUAL_CARRIAGEWAY: {colours.Midgrey, colours.Skyblue, LINE, "motorway_dual_carriageway", MOTORWAY}, // Motorway, Collapsed Dual Carriageway : Line
-	FEAT_PRIMARY_ROAD_COLLAPSED_DUAL_CARRIAGEWAY: {colours.Midgrey, colours.Lightteal, LINE, "primary_road_dual_carriageway", PRIMARY_ROAD}, // Primary Road, Collapsed Dual Carriageway : Line
-	FEAT_A_ROAD_COLLAPSED_DUAL_CARRIAGEWAY:       {colours.Midgrey, colours.Lightpink, LINE, "a_road_dual_carriageway", A_ROAD},             // A Road, Collapsed Dual Carriageway : Line
-	FEAT_B_ROAD_COLLAPSED_DUAL_CARRIAGEWAY:       {colours.Midgrey, colours.Lightorange, LINE, "b_road_dual_carriageway", B_ROAD},           // B Road, Collapsed Dual Carriageway : Line
-	FEAT_MINOR_ROAD_COLLAPSED_DUAL_CARRIAGEWAY:   {colours.Midgrey, colours.Lightyellow, LINE, "minor_road_dual_carriageway", MINOR_ROAD},   // Minor Road, Collapsed Dual Carriageway : Line
+	FEAT_MOTORWAY:                            {colours.OsMotorwayCasing, colours.OsMotorway, LINE, "motorway", MOTORWAY},                  // Motorway : Line
+	FEAT_PRIMARY_ROAD:                        {colours.OsRoadCasing, colours.OsPrimaryRoad, LINE, "primary_road", PRIMARY_ROAD},           // Primary Road : Line
+	FEAT_A_ROAD:                              {colours.OsRoadCasing, colours.OsARoad, LINE, "a_road", A_ROAD},                             // A Road : Line
+	FEAT_B_ROAD:                              {colours.OsRoadCasing, colours.OsBRoad, LINE, "b_road", B_ROAD},                             // B Road : Line
+	FEAT_MINOR_ROAD:                          {colours.OsRoadCasing, colours.OsMinorRoad, LINE, "minor_road", MINOR_ROAD},                 // Minor Road : Line
+	FEAT_LOCAL_STREET:                        {colours.OsRoadCasing, colours.OsLocalStreet, LINE, "local_street", LOCAL_STREET},           // Local Street : Line
+	FEAT_PRIVATE_ROAD:                        {colours.OsRoadCasing, colours.OsLocalStreet, LINE, "priv_road", PRIVATE_ROAD},              // Private Road, Public Access : Line
+	FEAT_PEDESTRIAN_STREET:                   {colours.OsRoadCasing, colours.OsLocalStreet, LINE, "pedest_street", PEDESTRIAN_STREET},     // Pedestrianised Street : Line
+	FEAT_MOTORWAY_COLLAPSED_DUAL_CARRIAGEWAY: {colours.OsMotorwayCasing, colours.OsMotorway, LINE, "motorway_dual_carriageway", MOTORWAY}, // Motorway, Collapsed Dual Carriageway : Line
+	FEAT_PRIMARY_ROAD_COLLAPSED_DUAL_CARRIAGEWAY: {colours.OsRoadCasing, colours.OsPrimaryRoad, LINE, "primary_road_dual_carriageway", PRIMARY_ROAD}, // Primary Road, Collapsed Dual Carriageway : Line
+	FEAT_A_ROAD_COLLAPSED_DUAL_CARRIAGEWAY:       {colours.OsRoadCasing, colours.OsARoad, LINE, "a_road_dual_carriageway", A_ROAD},                   // A Road, Collapsed Dual Carriageway : Line
+	FEAT_B_ROAD_COLLAPSED_DUAL_CARRIAGEWAY:       {colours.OsRoadCasing, colours.OsBRoad, LINE, "b_road_dual_carriageway", B_ROAD},                   // B Road, Collapsed Dual Carriageway : Line
+	FEAT_MINOR_ROAD_COLLAPSED_DUAL_CARRIAGEWAY:   {colours.OsRoadCasing, colours.OsMinorRoad, LINE, "minor_road_dual_carriageway", MINOR_ROAD},       // Minor Road, Collapsed Dual Carriageway : Line
 
 	// RoadTunnel.shp
 	FEAT_ROAD_TUNNEL: {colours.Midgrey, colours.Lightgrey, LINE, "road_tunnel", ROAD_TUNNEL}, // Road Tunnel : Dashed Line
@@ -47,15 +47,15 @@ var ShapeTypes = map[FeatCode]ShapeType{
 	FEAT_MOTORWAY_JN: {colours.Midgrey, colours.Skyblue, JUNCTION, "motorway_junction", MOTORWAY_JN}, // MotorwayJunction : Text Label
 
 	// Roundabout.shp
-	FEAT_ROUNDABOUT_PRIMARY_ROAD: {colours.Midgrey, colours.Lightteal, POINT, "roundabout_primary_road", PRIMARY_ROAD},  // Primary Road : Line
-	FEAT_ROUNDABOUT_A_ROAD:       {colours.Midgrey, colours.Lightpink, POINT, "roundabout_a_road", A_ROAD},              // A Road : Line
-	FEAT_ROUNDABOUT_B_ROAD:       {colours.Midgrey, colours.Lightorange, POINT, "roundabout_b_road", B_ROAD},            // B Road : Line
-	FEAT_ROUNDABOUT_MINOR_ROAD:   {colours.Midgrey, colours.Lightyellow, POINT, "roundabout_minor_road", MINOR_ROAD},    // Minor Road : Line
-	FEAT_ROUNDABOUT_LOCAL_STREET: {colours.Midgrey, colours.Vlightgrey, POINT, "roundabout_local_street", LOCAL_STREET}, // Local Street : Line
-	FEAT_ROUNDABOUT_PRIVATE_ROAD: {colours.Midgrey, colours.Vlightgrey, POINT, "roundabout_priv_road", PRIVATE_ROAD},    // Private Road, Public Access : Line
+	FEAT_ROUNDABOUT_PRIMARY_ROAD: {colours.OsRoadCasing, colours.OsPrimaryRoad, POINT, "roundabout_primary_road", PRIMARY_ROAD}, // Primary Road : Line
+	FEAT_ROUNDABOUT_A_ROAD:       {colours.OsRoadCasing, colours.OsARoad, POINT, "roundabout_a_road", A_ROAD},                   // A Road : Line
+	FEAT_ROUNDABOUT_B_ROAD:       {colours.OsRoadCasing, colours.OsBRoad, POINT, "roundabout_b_road", B_ROAD},                   // B Road : Line
+	FEAT_ROUNDABOUT_MINOR_ROAD:   {colours.OsRoadCasing, colours.OsMinorRoad, POINT, "roundabout_minor_road", MINOR_ROAD},       // Minor Road : Line
+	FEAT_ROUNDABOUT_LOCAL_STREET: {colours.OsRoadCasing, colours.OsLocalStreet, POINT, "roundabout_local_street", LOCAL_STREET}, // Local Street : Line
+	FEAT_ROUNDABOUT_PRIVATE_ROAD: {colours.OsRoadCasing, colours.OsLocalStreet, POINT, "roundabout_priv_road", PRIVATE_ROAD},    // Private Road, Public Access : Line
 
 	// SurfaceWater_Line.shp
-	FEAT_SURFACE_WATER_LINE: {colours.Vlightblue, colours.Lightblue, NO_LABEL, "water_line", LABEL}, // Water : Line
+	FEAT_SURFACE_WATER_LINE: {colours.OsWaterLine, colours.OsWaterLine, NO_LABEL, "water_line", LABEL}, // Water : Line
 
 	// SurfaceWater_Area.shp
 	FEAT_SURFACE_WATER_AREA: {colours.Seablue, colours.Seablue, NO_LABEL, "water", LABEL}, // Water : Polygon
@@ -85,12 +85,12 @@ var ShapeTypes = map[FeatCode]ShapeType{
 	FEAT_RAIL_TUNNEL_ALIGNMENT: {colours.White, colours.Darkgrey, NO_LABEL, "rline_tunnel", LABEL}, // Rail Tunnel Alignment : Line
 
 	// RailwayStation.shp
-	FEAT_LIGHT_RAPID_TRANSIT_STATION:                                {colours.Darkgrey, colours.Lightyellow, LINE, "lrt_station", LABEL},   // Light Rapid Transit Station
-	FEAT_RAILWAY_STATION:                                            {colours.Darkgrey, colours.Lightpink, LINE, "railway_station", LABEL}, // Railway Station
-	FEAT_LONDON_UNDERGROUND_STATION:                                 {colours.Darkgrey, colours.Lightgrey, LINE, "lu_station", LABEL},      //  London Underground Station
-	FEAT_RAILWAY_STATION_AND_LONDON_UNDERGROUND_STATION:             {colours.Darkgrey, colours.Lightpink, LINE, "railway_station", LABEL}, // Railway Station And London Underground Station
-	FEAT_LIGHT_RAPID_TRANSIT_STATION_AND_RAILWAY_STATION:            {colours.Darkgrey, colours.Lightpink, LINE, "railway_station", LABEL}, // Light Rapid Transit Station And Railway Station
-	FEAT_LIGHT_RAPID_TRANSIT_STATION_AND_LONDON_UNDERGROUND_STATION: {colours.Darkgrey, colours.Lightgrey, LINE, "lu_station", LABEL},      // Light Rapid Transit Station And London Underground Station
+	FEAT_LIGHT_RAPID_TRANSIT_STATION:                                {colours.OsSymbolOutline, colours.OsTramStop, LINE, "lrt_station", LABEL},           // Light Rapid Transit Station
+	FEAT_RAILWAY_STATION:                                            {colours.OsSymbolOutline, colours.OsRailwayStation, LINE, "railway_station", LABEL}, // Railway Station
+	FEAT_LONDON_UNDERGROUND_STATION:                                 {colours.Darkgrey, colours.Lightgrey, LINE, "lu_station", LABEL},                    //  London Underground Station
+	FEAT_RAILWAY_STATION_AND_LONDON_UNDERGROUND_STATION:             {colours.OsSymbolOutline, colours.OsRailwayStation, LINE, "railway_station", LABEL}, // Railway Station And London Underground Station
+	FEAT_LIGHT_RAPID_TRANSIT_STATION_AND_RAILWAY_STATION:            {colours.OsSymbolOutline, colours.OsRailwayStation, LINE, "railway_station", LABEL}, // Light Rapid Transit Station And Railway Station
+	FEAT_LIGHT_RAPID_TRANSIT_STATION_AND_LONDON_UNDERGROUND_STATION: {colours.Darkgrey, colours.Lightgrey, LINE, "lu_station", LABEL},                    // Light Rapid Transit Station And London Underground Station
 
 	// FunctionalSite.shp
 	FEAT_EDUCATION_FACILITY_SCHOOL: {colours.Lightgrey, colours.Lightgrey, EDUCATION_SCHOOL, "point", LABEL}, // Education Facility - School : Point
