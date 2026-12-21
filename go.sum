@@ -13,8 +13,8 @@ github.com/db-tech-uk/go-geos-draw v1.0.3 h1:ifuAf+Oigb8fj/4iqjG6cWj7+Nd8XAUQmna
 github.com/db-tech-uk/go-geos-draw v1.0.3/go.mod h1:HxthSuO6lZbHFeXSqPgUjK65W/s5Rh50nh9T1RjSjKo=
 github.com/db-tech-uk/go-logger v1.0.0 h1:yGDUVaNDl4khjigrt9c1TjvuAAZPYuodLocZoY6pBZE=
 github.com/db-tech-uk/go-logger v1.0.0/go.mod h1:LXC8xGamvUfWG4ZIQcjBShHrZl28xGufl+aytRJAcH4=
-github.com/db-tech-uk/go-nationalgrid v1.0.1 h1:xarJCoCDbd41Ts3CtOd5OuT4MP4SN8QDGcD5eKDWPkg=
-github.com/db-tech-uk/go-nationalgrid v1.0.1/go.mod h1:BzlIa+pReuayQPi0ijGN7XXjQmx2fn19aUKqXr6d+oE=
+github.com/db-tech-uk/go-nationalgrid v1.0.2 h1:zYIG7XEffvuEwSS+8J3wFnziQQCmNCrupggWL7JuZIA=
+github.com/db-tech-uk/go-nationalgrid v1.0.2/go.mod h1:aZ8d+ZsfM7NUDXE97h4YCOtK6jwoJ0MNAmu9+Ops9Jw=
 github.com/db-tech-uk/go-text v1.1.2 h1:Dk+GZT6JEjsuI2iSXq0PZixPeMckv8OT5J7LqJXE17w=
 github.com/db-tech-uk/go-text v1.1.2/go.mod h1:X1pgGxriIpl3Jx6Ie85/J5EKgQmusPcS+i89CO2s57w=
 github.com/db-tech-uk/go-utils v1.0.1 h1:TPDJQnEyK4LmxL127c9bodc16yhBCOr0IK4u7zm6hZo=
