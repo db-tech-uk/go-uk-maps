@@ -7,7 +7,6 @@ import (
 
 	"github.com/db-tech-uk/go-geos-draw/geom"
 	"github.com/db-tech-uk/go-logger/logger"
-	"github.com/llgcode/draw2d"
 	"github.com/llgcode/draw2d/draw2dimg"
 	"github.com/twpayne/go-geos"
 
@@ -186,7 +185,7 @@ func drawFill(gc *draw2dimg.GraphicContext, mg types.MapGeom, scale func(x, y fl
 					}
 				}
 			case geos.TypeIDPolygon:
-				err := drawPolygon(gc, g, mg.FillCol, mg.LineCol, mg.Thickness, scale)
+				err := geom.DrawPolygon(gc, g, mg.FillCol, mg.LineCol, mg.Thickness, scale)
 				if err != nil {
 					return err
 				}
@@ -246,36 +245,4 @@ func drawTicks(gc *draw2dimg.GraphicContext, g *geos.Geom, mg types.MapGeom, sca
 	gc.SetStrokeColor(mg.FillCol)
 	gc.SetLineWidth(mg.TickWidth)
 	gc.Stroke()
-}
-
-// drawPolygon fills a polygon and outlines all its rings. The exterior and
-// interior rings are one path filled even-odd, so holes (islands in a lake,
-// courtyards in a building) are left unpainted and show what is beneath them.
-// geom.DrawPolygon instead fills each hole in white over whatever is there.
-func drawPolygon(gc *draw2dimg.GraphicContext, g *geos.Geom, fillCol, lineCol color.Color, width float64, scale func(x, y float64) (float64, float64)) error {
-	ring := func(r *geos.Geom) {
-		coords := r.CoordSeq().ToCoords()
-		if len(coords) < 3 {
-			return
-		}
-
-		gc.MoveTo(scale(coords[0][0], coords[0][1]))
-		for _, c := range coords[1:] {
-			gc.LineTo(scale(c[0], c[1]))
-		}
-		gc.Close()
-	}
-
-	ring(g.ExteriorRing())
-	for i := range g.NumInteriorRings() {
-		ring(g.InteriorRing(i))
-	}
-
-	gc.SetFillRule(draw2d.FillRuleEvenOdd)
-	gc.SetFillColor(fillCol)
-	gc.SetStrokeColor(lineCol)
-	gc.SetLineWidth(width)
-	gc.FillStroke()
-
-	return nil
 }
