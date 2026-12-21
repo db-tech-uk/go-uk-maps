@@ -55,7 +55,7 @@ const (
 	// Version names how labels are decided and drawn. Change it whenever
 	// placement or label styles change: stored blocks of another version are
 	// not used.
-	Version = "4"
+	Version = "6"
 
 	// LabelZoom is the one zoom labels are decided at: OS's VectorMap
 	// District raster's scale (2.5 m per pixel), which the label styles are

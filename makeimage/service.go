@@ -91,6 +91,8 @@ func drawImage(r apitypes.TileRequest, layerOrder []string, layerData map[string
 		obstacles = append(obstacles, dotBoxes(layer.Geometries, scale)...)
 	}
 
+	drawGrid(r, gc, zoom, scale)
+
 	if stored == nil {
 		if err := placeLabels(r, gc, layers, featCodeOrder, obstacles, scale); err != nil {
 			return &tileImage, err

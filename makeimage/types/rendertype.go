@@ -14,7 +14,7 @@ type RenderType struct {
 //
 //nolint:goconst
 var RenderTypes = map[string]RenderType{
-	"building":   {0.1, 0.4, 5.0},
+	"building":   {0.1, 0.32, 5.0},
 	"glasshouse": {0.1, 0.1, 5.0},
 	"woodland":   {0.1, 0.4, 5.0},
 	// Water as on OS's raster: streams 1.2 pixels wide at Zoom 4, and rivers,
@@ -32,7 +32,7 @@ var RenderTypes = map[string]RenderType{
 	// widths on OS's raster (a unit is 4 pixels at Zoom 4): multi track 1.5
 	// pixels, single track 0.9, narrow gauge 1.3 with ticks across it
 	// (RailTicks), tunnels 1.8 and dashed (LineDashes).
-	"rline_multi":  {0.0, 0.375, 5.0},
+	"rline_multi":  {0.0, 0.5, 5.0},
 	"rline_single": {0.0, 0.225, 5.0},
 	"rline_narrow": {0.0, 0.325, 5.0},
 	"rline_tunnel": {0.0, 0.45, 5.0},
@@ -48,14 +48,14 @@ var RenderTypes = map[string]RenderType{
 	// roads, 4.5 for B and minor roads, 4 for streets, each with a 1 pixel
 	// casing either side; motorways 3.7 pixels a carriageway with a 0.8 pixel
 	// casing. The casing is StrokeWidth, split between the two sides.
-	"motorway":      {0.4, 0.925, 5.0},
-	"primary_road":  {0.5, 1.25, 5.0},
-	"a_road":        {0.5, 1.25, 5.0},
-	"b_road":        {0.5, 1.125, 5.0},
-	"minor_road":    {0.5, 1.125, 5.0},
-	"local_street":  {0.5, 1.0, 5.0},
-	"priv_road":     {0.5, 1.0, 5.0},
-	"pedest_street": {0.5, 1.0, 5.0},
+	"motorway":      {0.6, 1.3, 5.0},
+	"primary_road":  {0.6, 1.3, 5.0},
+	"a_road":        {0.6, 1.3, 5.0},
+	"b_road":        {0.6, 1.3, 5.0},
+	"minor_road":    {0.6, 1.3, 5.0},
+	"local_street":  {0.6, 1.3, 5.0},
+	"priv_road":     {0.6, 1.3, 5.0},
+	"pedest_street": {0.6, 1.3, 5.0},
 
 	// Roundabout points: a dot a little wider than the road.
 	"roundabout_primary_road":  {0.1, 0.1, 0.9},
@@ -69,11 +69,11 @@ var RenderTypes = map[string]RenderType{
 	// Collapsed dual carriageways: one line for both carriageways. OS draws a
 	// motorway's two carriageways side by side, split by a pale centre line
 	// (CentreLines); the other roads as their single carriageway.
-	"motorway_dual_carriageway":     {0.4, 2.1, 5.0},
-	"primary_road_dual_carriageway": {0.5, 1.25, 5.0},
-	"a_road_dual_carriageway":       {0.5, 1.25, 5.0},
-	"b_road_dual_carriageway":       {0.5, 1.125, 5.0},
-	"minor_road_dual_carriageway":   {0.5, 1.125, 5.0},
+	"motorway_dual_carriageway":     {0.6, 2.15, 5.0},
+	"primary_road_dual_carriageway": {0.6, 2.15, 5.0},
+	"a_road_dual_carriageway":       {0.6, 2.15, 5.0},
+	"b_road_dual_carriageway":       {0.6, 2.15, 5.0},
+	"minor_road_dual_carriageway":   {0.6, 2.15, 5.0},
 
 	"road_tunnel":       {0.1, 1.0, 5.0},
 	"motorway_junction": {0.0, 0.0, 5.0},
@@ -109,7 +109,8 @@ var Dots = map[string]bool{
 // LineThickness: the pale line between a motorway's carriageways, 1 pixel on
 // OS's raster.
 var CentreLines = map[string]float64{
-	"motorway_dual_carriageway": 0.25,
+	"motorway_dual_carriageway":     0.25,
+	"primary_road_dual_carriageway": 0.21,
 }
 
 // LineScale is what to multiply LineThickness, StrokeWidth, CentreLines and
