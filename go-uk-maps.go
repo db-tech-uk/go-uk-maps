@@ -21,7 +21,7 @@ var (
 
 	dbengine  string = "pgsql"
 	dbhost    string = "localhost"
-	dbport    string = "5432"
+	dbport    string // default per engine: see defaultPort
 	dbuser    string = "osdata"
 	dbpass    string = "osdata"
 	dbschema  string = "osdata"
@@ -40,7 +40,7 @@ func main() {
 	// Database
 	flag.StringVar(&dbengine, "dbengine", dbengine, "the database engine mysql/sqlite/pgsql")
 	flag.StringVar(&dbhost, "dbhost", dbhost, "the database host")
-	flag.StringVar(&dbport, "dbport", dbport, "the database port")
+	flag.StringVar(&dbport, "dbport", dbport, "the database port (default 3308 for mysql, the maps instance, and 5432 for pgsql)")
 	flag.StringVar(&dbuser, "dbuser", dbuser, "the database username")
 	flag.StringVar(&dbpass, "dbpass", dbpass, "the database password")
 	flag.StringVar(&dbschema, "dbschema", dbschema, "the base database schema")
@@ -56,6 +56,10 @@ func main() {
 	flag.BoolVar(&labelsClear, "labels-clear", false, "forget all stored label blocks (after importing the map data again), then exit")
 
 	flag.Parse()
+
+	if dbport == "" {
+		dbport = defaultPort(dbengine)
+	}
 
 	// Database
 	dbConfig := database.Config{
@@ -138,6 +142,17 @@ func runLabels(db database.StorageEngine, clearBlocks bool, prewarm string, work
 	logger.Stop()
 
 	return 0
+}
+
+// defaultPort is the database port for an engine when -dbport is not given:
+// for MySQL, the instance kept for the map data (10.0.105.2:3308), apart from
+// the shared instance on 3307.
+func defaultPort(engine string) string {
+	if engine == "mysql" {
+		return "3308"
+	}
+
+	return "5432"
 }
 
 func gracefulExit() {
