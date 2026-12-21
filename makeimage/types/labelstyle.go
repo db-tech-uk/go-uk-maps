@@ -55,7 +55,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"bold",
 			colours.OsMotorwayCasing,
-			5.94,
+			4.9,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -91,7 +91,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"bold",
 			colours.OsPrimaryRoadName,
-			5.94,
+			4.9,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -109,7 +109,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"bold",
 			colours.OsARoadName,
-			5.94,
+			4.9,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -125,9 +125,9 @@ var LabelStyles = map[TextFormat]LabelStyle{
 	},
 	B_ROAD: {
 		LabelTextStyle: TextStyle{
-			"bold",
+			"regular",
 			colours.OsBRoadName,
-			5.94,
+			4.9,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -145,7 +145,7 @@ var LabelStyles = map[TextFormat]LabelStyle{
 		LabelTextStyle: TextStyle{
 			"regular",
 			colours.OsText,
-			5.31,
+			4.4,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.5},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -161,9 +161,9 @@ var LabelStyles = map[TextFormat]LabelStyle{
 	},
 	LOCAL_STREET: {
 		LabelTextStyle: TextStyle{
-			"bold",
+			"regular",
 			colours.OsText,
-			5.31,
+			4.4,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -179,9 +179,9 @@ var LabelStyles = map[TextFormat]LabelStyle{
 	},
 	PRIVATE_ROAD: {
 		LabelTextStyle: TextStyle{
-			"bold",
+			"regular",
 			colours.OsText,
-			5.31,
+			4.4,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},
@@ -197,9 +197,9 @@ var LabelStyles = map[TextFormat]LabelStyle{
 	},
 	PEDESTRIAN_STREET: {
 		LabelTextStyle: TextStyle{
-			"bold",
+			"regular",
 			colours.OsText,
-			5.31,
+			4.4,
 			draw2d.StrokeStyle{Color: colours.White, Width: 1.0},
 			colours.White,
 			draw2d.StrokeStyle{Color: colours.White, Width: 0.0},

@@ -36,7 +36,7 @@ const (
 // margin, and neighbouring tiles disagree.) Copies in neighbouring cells are
 // also kept repeatMinPixels apart, a short rule whose chains stay local.
 const (
-	nameCellPixels       = 250.0  // the same road name
+	nameCellPixels       = 600.0  // the same road name
 	pointCellPixels      = 200.0  // the same point label text
 	roadNumberCellPixels = 1600.0 // the same road number
 	junctionCellPixels   = 300.0  // the same motorway junction number
@@ -48,6 +48,10 @@ const (
 	// for one road name.
 	anchorSpacingPixels = 50.0
 )
+
+// roadNameTracking is the space added after each letter of a road name, as a
+// fraction of its font size: OS's raster spaces road names out by about this.
+var roadNameTracking = 0.15
 
 // roadNameShifts are where else along the road, in name widths from the
 // anchor, a road name is tried when it does not fit centred on any anchor,
@@ -355,8 +359,10 @@ func roadNameCandidates(gc *draw2dimg.GraphicContext, order []string, labels map
 		}
 		chains := roadChains(geoms)
 
-		// road names aren't bold
+		// road names aren't bold, and are spaced out along the road a little,
+		// as OS letters them
 		tf := features[0].TypeFace
+		tf.Spacing = roadNameTracking * tf.Size
 		face := fonts.GetFace(gc, draw2d.FontData{
 			Name:   tf.Name,
 			Family: draw2d.FontFamilySans,
