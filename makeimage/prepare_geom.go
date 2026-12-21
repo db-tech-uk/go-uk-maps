@@ -68,7 +68,7 @@ func prepareGeom(m draw.Image, l *types.ImageLayer, assetsAdded types.AssetsAdde
 			LineCol:     a.ShapeType.LineCol,
 			FillCol:     a.ShapeType.FillCol,
 			Radius:      a.RenderType.DotRadius * lineScale,
-			Thickness:   a.RenderType.LineThickness * lineScale,
+			Thickness:   max(a.RenderType.LineThickness*lineScale, types.MinLinePixels[a.ShapeType.RenderType]),
 			StrokeWidth: a.RenderType.StrokeWidth * lineScale,
 			CentreWidth: types.CentreLines[a.ShapeType.RenderType] * lineScale,
 			CentreCol:   colours.White,

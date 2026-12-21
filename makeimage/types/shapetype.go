@@ -58,7 +58,7 @@ var ShapeTypes = map[FeatCode]ShapeType{
 	FEAT_SURFACE_WATER_LINE: {colours.OsWaterLine, colours.OsWaterLine, NO_LABEL, "water_line", LABEL}, // Water : Line
 
 	// SurfaceWater_Area.shp
-	FEAT_SURFACE_WATER_AREA: {colours.Seablue, colours.Seablue, NO_LABEL, "water", LABEL}, // Water : Polygon
+	FEAT_SURFACE_WATER_AREA: {colours.OsWaterLine, colours.Seablue, NO_LABEL, "water", LABEL}, // Water : Polygon
 
 	// TidalWater.shp
 	FEAT_HIGH_WATER_MARK: {colours.Seablue, colours.Seablue, NO_LABEL, "high_water_mark", LABEL}, // High Water Mark : Line
@@ -77,12 +77,12 @@ var ShapeTypes = map[FeatCode]ShapeType{
 	FEAT_COUNTY_REGION_OR_ISLAND_BOUNDARY:    {colours.Lightgrey, colours.Lightgrey, LINE, "boundary", LABEL}, // County, Region Or Island Boundary
 
 	// RailwayTrack.shp
-	FEAT_MULTI_TRACK_RAILWAY:  {colours.White, colours.Darkgrey, NO_LABEL, "rline_multi", LABEL},  // Multi Track Railway : Line
-	FEAT_SINGLE_TRACK_RAILWAY: {colours.White, colours.Darkgrey, NO_LABEL, "rline_single", LABEL}, // Single Track Railway : Line
-	FEAT_NARROW_GAGUE_RAILWAY: {colours.White, colours.Darkgrey, NO_LABEL, "rline_narrow", LABEL}, // Narrow Gauge Railway : Line
+	FEAT_MULTI_TRACK_RAILWAY:  {colours.White, colours.OsRailway, NO_LABEL, "rline_multi", LABEL},  // Multi Track Railway : Line
+	FEAT_SINGLE_TRACK_RAILWAY: {colours.White, colours.OsRailway, NO_LABEL, "rline_single", LABEL}, // Single Track Railway : Line
+	FEAT_NARROW_GAGUE_RAILWAY: {colours.White, colours.OsRailway, NO_LABEL, "rline_narrow", LABEL}, // Narrow Gauge Railway : Line
 
 	// RailwayTunnel.shp
-	FEAT_RAIL_TUNNEL_ALIGNMENT: {colours.White, colours.Darkgrey, NO_LABEL, "rline_tunnel", LABEL}, // Rail Tunnel Alignment : Line
+	FEAT_RAIL_TUNNEL_ALIGNMENT: {colours.White, colours.OsRailway, NO_LABEL, "rline_tunnel", LABEL}, // Rail Tunnel Alignment : Line
 
 	// RailwayStation.shp
 	FEAT_LIGHT_RAPID_TRANSIT_STATION:                                {colours.OsSymbolOutline, colours.OsTramStop, LINE, "lrt_station", LABEL},           // Light Rapid Transit Station

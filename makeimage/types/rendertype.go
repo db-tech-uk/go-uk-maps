@@ -17,18 +17,23 @@ var RenderTypes = map[string]RenderType{
 	"building":   {0.1, 0.4, 5.0},
 	"glasshouse": {0.1, 0.1, 5.0},
 	"woodland":   {0.1, 0.4, 5.0},
-	"water":      {0.1, 0.1, 5.0},
+	// Water as on OS's raster: streams 1.2 pixels wide at Zoom 4, and rivers,
+	// canals and lakes filled and outlined 1.3 pixels wide (LineThickness is
+	// the outline's width for polygons).
+	"water":      {0.1, 0.33, 5.0},
 	"landform":   {0.1, 0.1, 5.0},
-	"water_line": {0.0, 0.1, 5.0},
+	"water_line": {0.0, 0.3, 5.0},
 	"boundary":   {0.0, 0.1, 5.0},
 	"point":      {0.0, 0.0, 5.0},
 	"height":     {0.0, 0.1, 0.5},
 	"label":      {0.0, 0.0, 5.0},
 
-	"rline_multi":  {0.0, 2.0, 5.0},
-	"rline_single": {0.0, 1.0, 5.0},
-	"rline_narrow": {0.0, 0.5, 5.0},
-	"rline_tunnel": {0.0, 2.0, 5.0},
+	// Railways, as on OS's raster (a unit is 4 pixels at Zoom 4): a dark
+	// line 1.5 pixels wide, 1.2 for single track, 1 for narrow gauge.
+	"rline_multi":  {0.0, 0.375, 5.0},
+	"rline_single": {0.0, 0.3, 5.0},
+	"rline_narrow": {0.0, 0.25, 5.0},
+	"rline_tunnel": {0.0, 0.25, 5.0},
 
 	"railway_station": {0.1, 1.0, 5.0},
 	"lrt_station":     {0.1, 1.0, 5.0},
@@ -95,6 +100,17 @@ const MinLineZoom = 1.0
 // DotRadius by for pixels at zoom.
 func LineScale(zoom float64) float64 {
 	return max(zoom, MinLineZoom)
+}
+
+// MinLinePixels is the narrowest, in pixels, that thin lines are drawn, so
+// they stay visible when the map is zoomed out. Not water outlines: zoomed out
+// they would outline every river twice and every pond, and the fill is enough.
+var MinLinePixels = map[string]float64{
+	"water_line":   1,
+	"rline_multi":  1,
+	"rline_single": 1,
+	"rline_narrow": 1,
+	"rline_tunnel": 1,
 }
 
 func GetRenderType(s string) (RenderType, error) {
