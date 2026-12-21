@@ -3,6 +3,7 @@ package types
 import (
 	"image/color"
 
+	"github.com/db-tech-uk/go-text/fonts"
 	"github.com/twpayne/go-geos"
 )
 
@@ -64,6 +65,12 @@ type ImageLayer struct {
 	Zoom       float64
 	Geometries MapLayerGeometries
 	Labels     MapLayerLabels
+
+	// FaceCache holds the font faces (in TypeFace.Face) made for this
+	// layer's labels, by font and size. A layer has only a few combinations
+	// but many labels, and making a face is costly. Faces are not safe for
+	// concurrent use; a layer belongs to a single request.
+	FaceCache map[string]fonts.TypeFace
 }
 
 type ImageAsset struct {
@@ -87,4 +94,16 @@ type MapGeom struct {
 	Radius      float64
 	Thickness   float64
 	StrokeWidth float64
+
+	// a line down the middle of the road, drawn over its fill; none if 0
+	CentreWidth float64
+	CentreCol   color.RGBA
+
+	// dash and gap lengths in pixels, for a dashed line; solid if empty
+	Dash []float64
+
+	// ticks drawn across the line, in pixels; none if TickSpacing is 0
+	TickLength  float64
+	TickSpacing float64
+	TickWidth   float64
 }

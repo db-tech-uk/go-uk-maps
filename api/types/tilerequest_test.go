@@ -34,7 +34,7 @@ func TestTileRequestValidate(t *testing.T) {
 
 	widthErr := "TileWidth must be between 1 and 4096"
 	heightErr := "TileHeight must be between 1 and 4096"
-	zoomErr := "Zoom must be between 0.25 and 20"
+	zoomErr := "Zoom must be between 0.25 and 30"
 	qualityErr := "Quality must be between 1 and 100"
 	formatErr := "Format must be png or jpg"
 

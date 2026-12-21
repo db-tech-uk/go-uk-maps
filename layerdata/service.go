@@ -3,7 +3,9 @@ package layerdata
 import (
 	"database/sql"
 	"fmt"
+	"math"
 	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -94,8 +96,11 @@ func GetLayerData(db database.StorageEngine, r types.TileRequest) ([]string, map
 		"getting records ...",
 	)
 
+	// metres per pixel, for turning label margins (in pixels) into ground
+	metresPerPixel := tileWidth / r.TileWidth
+
 	// Get the records relevant to the squares
-	records, err = getRecords(db, squares, targetTileGeom, layersToLoad)
+	records, err = getRecords(db, squares, targetTileGeom, layersToLoad, metresPerPixel, r.LabelsOnly)
 	if err != nil {
 		return layersToLoad, records, err
 	}
@@ -103,15 +108,87 @@ func GetLayerData(db database.StorageEngine, r types.TileRequest) ([]string, map
 	return layersToLoad, records, nil
 }
 
-func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targetTileGeom *geos.Geom, layersToLoad []string) (map[string][]LayerData, error) {
-	records := make(map[string][]LayerData)
+// Labels are fetched from a margin around the tile, so that neighbouring tiles
+// see the same nearby labels and reach the same decisions about them: each
+// tile then draws the same label at the same map position, painting its own
+// part, rather than one tile drawing it cut off at its edge and the other not
+// at all.
+//
+// labelMarginPixels is that margin on screen. Label text grows only with the
+// square root of zoom (types.TextScale), so its ground size changes with zoom
+// and the margin is converted to metres for each tile.
+const labelMarginPixels = 250.0
+
+// pointMarginMinMetres is the least margin point layers are fetched with.
+// Point labels are centred on their point; the largest place names are well
+// under 1km from centre to edge at the usual zooms.
+const pointMarginMinMetres = 2000.0
+
+// pointLayers hold point features drawn as labels, dots or icons.
+var pointLayers = map[string]bool{
+	layerFunctionalSite:   true,
+	layerMotorwayJunction: true,
+	layerNamedPlace:       true,
+	layerRailwayStation:   true,
+	layerRoundabout:       true,
+	layerSpotHeight:       true,
+}
+
+// fetchArea is the box a layer is fetched for, with the grid squares it
+// touches and the engine's filter for it.
+type fetchArea struct {
+	geom    *geos.Geom
+	squares map[string][]int
+	boxCond string
+	boxArgs []any
+	useBox  bool
+}
+
+func newFetchArea(db database.StorageEngine, g *geos.Geom, squares map[string][]int) fetchArea {
+	box := g.Bounds()
 
 	// Prefer the spatial index: fetch only rows whose bounding box meets the
-	// tile, rather than every row in each 10km sub-square the tile touches.
-	box := targetTileGeom.Bounds()
-	boxCond, boxArgs, useBox := db.BoxFilter(box.MinX, box.MinY, box.MaxX, box.MaxY)
+	// area, rather than every row in each 10km sub-square it touches.
+	cond, args, ok := db.BoxFilter(box.MinX, box.MinY, box.MaxX, box.MaxY)
+
+	return fetchArea{geom: g, squares: squares, boxCond: cond, boxArgs: args, useBox: ok}
+}
+
+// expandedArea is the tile grown by margin metres on every side.
+func expandedArea(db database.StorageEngine, tile *geos.Geom, margin float64) fetchArea {
+	b := tile.Bounds()
+	grown := geos.NewBox2D(b.MinX-margin, b.MinY-margin, b.MaxX+margin, b.MaxY+margin)
+
+	return newFetchArea(
+		db,
+		geos.NewGeomFromBounds(grown.MinX, grown.MinY, grown.MaxX, grown.MaxY),
+		nationalgrid.GetSubSquares(grown),
+	)
+}
+
+// labelledRoadsOnly restricts a query to roads that carry a name or a number.
+const labelledRoadsOnly = " AND ((distname IS NOT NULL AND distname <> '') OR (roadnumber IS NOT NULL AND roadnumber <> ''))"
+
+// With labelsOnly (see TileRequest.LabelsOnly), roads without a name or
+// number are left out and nothing is fetched from a margin.
+func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targetTileGeom *geos.Geom, layersToLoad []string, metresPerPixel float64, labelsOnly bool) (map[string][]LayerData, error) {
+	records := make(map[string][]LayerData)
+
+	labelMargin := labelMarginPixels * metresPerPixel
+
+	tileArea := newFetchArea(db, targetTileGeom, subSquaresMap)
+	var pointArea *fetchArea
 
 	for _, layerName := range layersToLoad {
+		area := tileArea
+		if pointLayers[layerName] && !labelsOnly {
+			if pointArea == nil {
+				a := expandedArea(db, targetTileGeom, math.Max(labelMargin, pointMarginMinMetres))
+				pointArea = &a
+			}
+			area = *pointArea
+		}
+
 		items := []LayerData{}
 
 		// The importer stores a feature once per 10km sub-square it touches
@@ -126,39 +203,26 @@ func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targe
 
 		fields, orderBy := getDBParams(layerName, db.GetGeomFn())
 
-		for square, subSquares := range subSquaresMap {
-			var where string
-			var args []any
+		extra := ""
+		if labelsOnly && layerName == layerRoad {
+			extra = labelledRoadsOnly
+		}
 
-			if useBox {
-				where = "WHERE " + boxCond
-				args = boxArgs
-			} else {
-				where = gridRefWhere(subSquares)
-			}
+		if err := fetchInto(db, layerName, fields, orderBy, area, extra, seen, &items); err != nil {
+			return records, err
+		}
 
-			conn := db.GetDB(layerName)
-			q := conn.Rebind(fmt.Sprintf("SELECT %s FROM %s %s %s", fields, db.GetTableName(layerName, square), where, orderBy))
-
-			logger.Log(
-				logger.LVL_INTERNAL,
-				fmt.Sprintf("sql %+v %v\n", q, args),
-			)
-
-			squareItems, err := queryLayerSquare(conn, layerName, q, args, targetTileGeom)
-			if err != nil {
-				return records, fmt.Errorf("layer %s square %s: %w", layerName, square, err)
-			}
-
-			for _, item := range squareItems {
-				if _, dup := seen[item.ID]; dup {
-					continue
-				}
-				seen[item.ID] = struct{}{}
-				items = append(items, item)
+		// Road names and numbers can reach into this tile from roads outside
+		// it, and whether a label is drawn depends on the labels around it, so
+		// roads with a name or number are also fetched from a margin around
+		// the tile (see makeimage.placeLabels).
+		if layerName == layerRoad && !labelsOnly {
+			if err := fetchInto(db, layerName, fields, orderBy, expandedArea(db, targetTileGeom, labelMargin), labelledRoadsOnly, seen, &items); err != nil {
+				return records, err
 			}
 		}
 
+		sortFeatures(items)
 		records[layerName] = items
 	}
 
@@ -168,6 +232,64 @@ func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targe
 	)
 
 	return records, nil
+}
+
+// fetchInto queries a layer over an area, adding rows to items that are not
+// already in seen. extra is appended to the WHERE condition.
+func fetchInto(db database.StorageEngine, layerName, fields, orderBy string, area fetchArea, extra string, seen map[string]struct{}, items *[]LayerData) error {
+	for square, subSquares := range area.squares {
+		var where string
+		var args []any
+
+		if area.useBox {
+			where = "WHERE " + area.boxCond
+			args = area.boxArgs
+		} else {
+			where = gridRefWhere(subSquares)
+		}
+		where += extra
+
+		conn := db.GetDB(layerName)
+		q := conn.Rebind(fmt.Sprintf("SELECT %s FROM %s %s %s", fields, db.GetTableName(layerName, square), where, orderBy))
+
+		logger.Log(
+			logger.LVL_INTERNAL,
+			fmt.Sprintf("sql %+v %v\n", q, args),
+		)
+
+		squareItems, err := queryLayerSquare(conn, layerName, q, args, area.geom)
+		if err != nil {
+			return fmt.Errorf("layer %s square %s: %w", layerName, square, err)
+		}
+
+		// The importer stores a feature once per 10km sub-square it touches
+		// (and once per 100km square table), so the same feature can come back
+		// several times; keep the first copy only.
+		for _, item := range squareItems {
+			if _, dup := seen[item.ID]; dup {
+				continue
+			}
+			seen[item.ID] = struct{}{}
+			*items = append(*items, item)
+		}
+	}
+
+	return nil
+}
+
+// sortFeatures puts a layer's features in a fixed order: FEATCODE descending,
+// as the queries ask for, then ID. Rows arrive in no fixed order within a
+// FEATCODE, and squares are visited in map order; label collisions are settled
+// first come, first served, so without a fixed order neighbouring tiles (or the
+// same tile twice) could keep different labels where they overlap.
+func sortFeatures(items []LayerData) {
+	sort.SliceStable(items, func(i, j int) bool {
+		if items[i].FEATCODE != items[j].FEATCODE {
+			return items[i].FEATCODE > items[j].FEATCODE
+		}
+
+		return items[i].ID < items[j].ID
+	})
 }
 
 // gridRefWhere selects the given 10km sub-squares of a 100km square table.
@@ -264,40 +386,40 @@ func getDBParams(layerType, geomFn string) (string, string) {
 	var fields, orderBy string
 
 	switch layerType {
-	case "administrative_boundary",
-		"building",
-		"electricity_transmission_line",
-		"foreshore",
-		"glasshouse",
-		"ornament",
-		"railway_tunnel",
-		"road_tunnel",
-		"surface_water_area",
-		"surface_water_line",
-		"tidal_water",
-		"woodland":
+	case layerAdministrativeBoundary,
+		layerBuilding,
+		layerElectricityTransmissionLine,
+		layerForeshore,
+		layerGlasshouse,
+		layerOrnament,
+		layerRailwayTunnel,
+		layerRoadTunnel,
+		layerSurfaceWaterArea,
+		layerSurfaceWaterLine,
+		layerTidalWater,
+		layerWoodland:
 		fields = fmt.Sprintf("id, featcode, %s(ogc_geom) AS wkt", geomFn)
 
-	case "railway_track",
-		"roundabout",
-		"tidal_boundary":
+	case layerRailwayTrack,
+		layerRoundabout,
+		layerTidalBoundary:
 		fields = fmt.Sprintf("id, classifica, featcode, %s(ogc_geom) AS wkt", geomFn)
 
-	case "functional_site",
-		"railway_station":
+	case layerFunctionalSite,
+		layerRailwayStation:
 		fields = fmt.Sprintf("id, distname, classifica, featcode, %s(ogc_geom) AS wkt", geomFn)
 
-	case "motorway_junction":
+	case layerMotorwayJunction:
 		fields = fmt.Sprintf("id, junctnum, featcode, %s(ogc_geom) AS wkt", geomFn)
 
-	case "named_place":
+	case layerNamedPlace:
 		fields = fmt.Sprintf("id, distname, htmlname, classifica, fontheight, orientatio, featcode, %s(ogc_geom) AS wkt", geomFn)
 		// orderBy = "ORDER BY FIELD(fontheight, 'Large', 'Medium', 'Small')"
 
-	case "road":
+	case layerRoad:
 		fields = fmt.Sprintf("id, distname, roadnumber, classifica, drawlevel, override, featcode, %s(ogc_geom) AS wkt", geomFn)
 
-	case "spot_height":
+	case layerSpotHeight:
 		fields = fmt.Sprintf("id, height, featcode, %s(ogc_geom) AS wkt", geomFn)
 
 	default:

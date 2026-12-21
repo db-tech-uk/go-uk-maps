@@ -4,36 +4,61 @@ import (
 	"database/sql"
 )
 
+// Layer names, as used for the database schemas.
+const (
+	layerAdministrativeBoundary      = "administrative_boundary"
+	layerBuilding                    = "building"
+	layerElectricityTransmissionLine = "electricity_transmission_line"
+	layerForeshore                   = "foreshore"
+	layerFunctionalSite              = "functional_site"
+	layerGlasshouse                  = "glasshouse"
+	layerMotorwayJunction            = "motorway_junction"
+	layerNamedPlace                  = "named_place"
+	layerOrnament                    = "ornament"
+	layerRailwayStation              = "railway_station"
+	layerRailwayTrack                = "railway_track"
+	layerRailwayTunnel               = "railway_tunnel"
+	layerRoad                        = "road"
+	layerRoadTunnel                  = "road_tunnel"
+	layerRoundabout                  = "roundabout"
+	layerSpotHeight                  = "spot_height"
+	layerSurfaceWaterArea            = "surface_water_area"
+	layerSurfaceWaterLine            = "surface_water_line"
+	layerTidalBoundary               = "tidal_boundary"
+	layerTidalWater                  = "tidal_water"
+	layerWoodland                    = "woodland"
+)
+
 var defaultLayers = []string{
-	"administrative_boundary",
+	layerAdministrativeBoundary,
 
-	"woodland",
+	layerWoodland,
 
-	"surface_water_area",
-	"surface_water_line",
+	layerSurfaceWaterArea,
+	layerSurfaceWaterLine,
 
-	"tidal_water",
-	"foreshore",
-	"tidal_boundary",
+	layerTidalWater,
+	layerForeshore,
+	layerTidalBoundary,
 
-	"building",
+	layerBuilding,
 
-	"electricity_transmission_line",
-	"glasshouse",
-	"ornament",
-	"railway_track",
-	"railway_tunnel",
+	layerElectricityTransmissionLine,
+	layerGlasshouse,
+	layerOrnament,
+	layerRailwayTrack,
+	layerRailwayTunnel,
 
-	"roundabout",
-	"road_tunnel",
-	"road",
-	"motorway_junction",
+	layerRoundabout,
+	layerRoadTunnel,
+	layerRoad,
+	layerMotorwayJunction,
 
-	"railway_station",
+	layerRailwayStation,
 
-	"named_place",
+	layerNamedPlace,
 
-	"spot_height",
+	layerSpotHeight,
 }
 
 var layersToSimplify = []string{}
