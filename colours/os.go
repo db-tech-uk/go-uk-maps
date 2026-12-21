@@ -30,8 +30,10 @@ var (
 	OsARoadName       = color.RGBA{0xD7, 0x12, 0x36, 0xFF}
 	OsBRoadName       = color.RGBA{0xD8, 0x78, 0x13, 0xFF}
 
-	// Railways.
-	OsRailway = color.RGBA{0x69, 0x68, 0x68, 0xFF}
+	// Railways (OS's stylesheet: #646464; tunnels at 85% opacity, here
+	// already blended with the background).
+	OsRailway       = color.RGBA{0x64, 0x64, 0x64, 0xFF}
+	OsRailwayTunnel = color.RGBA{0x7B, 0x7B, 0x7B, 0xFF}
 
 	// Water: streams, and the outline of rivers, canals and lakes.
 	OsWaterLine = color.RGBA{0x32, 0xB9, 0xD5, 0xFF}

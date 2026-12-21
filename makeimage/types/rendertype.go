@@ -28,12 +28,14 @@ var RenderTypes = map[string]RenderType{
 	"height":     {0.0, 0.1, 0.5},
 	"label":      {0.0, 0.0, 5.0},
 
-	// Railways, as on OS's raster (a unit is 4 pixels at Zoom 4): a dark
-	// line 1.5 pixels wide, 1.2 for single track, 1 for narrow gauge.
+	// Railways, as OS's VectorMap District stylesheet draws them, at the
+	// widths on OS's raster (a unit is 4 pixels at Zoom 4): multi track 1.5
+	// pixels, single track 0.9, narrow gauge 1.3 with ticks across it
+	// (RailTicks), tunnels 1.8 and dashed (LineDashes).
 	"rline_multi":  {0.0, 0.375, 5.0},
-	"rline_single": {0.0, 0.3, 5.0},
-	"rline_narrow": {0.0, 0.25, 5.0},
-	"rline_tunnel": {0.0, 0.25, 5.0},
+	"rline_single": {0.0, 0.225, 5.0},
+	"rline_narrow": {0.0, 0.325, 5.0},
+	"rline_tunnel": {0.0, 0.45, 5.0},
 
 	"railway_station": {0.1, 1.0, 5.0},
 	"lrt_station":     {0.1, 1.0, 5.0},
@@ -111,6 +113,26 @@ var MinLinePixels = map[string]float64{
 	"rline_single": 1,
 	"rline_narrow": 1,
 	"rline_tunnel": 1,
+}
+
+// LineDashes are dash patterns, dash and gap lengths in multiples of the
+// line's width: OS's rail tunnels are dashed 4 on, 2 off at 0.75 wide.
+var LineDashes = map[string][]float64{
+	"rline_tunnel": {4 / 0.75, 2 / 0.75},
+}
+
+// Ticks are short lines drawn across a line at regular spacing, in units
+// like LineThickness.
+type Ticks struct {
+	Length  float64
+	Spacing float64
+	Width   float64
+}
+
+// RailTicks are the ticks across narrow gauge railways, as on OS's raster:
+// 5.5 pixels long every 17 pixels, 1.2 wide, at Zoom 4.
+var RailTicks = map[string]Ticks{
+	"rline_narrow": {Length: 1.375, Spacing: 4.25, Width: 0.3},
 }
 
 func GetRenderType(s string) (RenderType, error) {

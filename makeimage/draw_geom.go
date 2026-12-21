@@ -3,6 +3,7 @@ package makeimage
 import (
 	"fmt"
 	"image/color"
+	"math"
 
 	"github.com/db-tech-uk/go-geos-draw/geom"
 	"github.com/db-tech-uk/go-logger/logger"
@@ -140,8 +141,18 @@ func drawFill(gc *draw2dimg.GraphicContext, mg types.MapGeom, scale func(x, y fl
 				}
 			case geos.TypeIDLineString, geos.TypeIDLinearRing:
 				// the fill only: drawLayerGeometries drew the casing first
-				if err := strokeLine(gc, g, mg.Thickness, mg.FillCol, scale); err != nil {
+				if len(mg.Dash) > 0 {
+					gc.SetLineDash(mg.Dash, 0)
+				}
+				err := strokeLine(gc, g, mg.Thickness, mg.FillCol, scale)
+				if len(mg.Dash) > 0 {
+					gc.SetLineDash(nil, 0)
+				}
+				if err != nil {
 					return err
+				}
+				if mg.TickSpacing > 0 {
+					drawTicks(gc, g, mg, scale)
 				}
 				if mg.CentreWidth > 0 {
 					if err := strokeLine(gc, g, mg.CentreWidth, mg.CentreCol, scale); err != nil {
@@ -175,4 +186,38 @@ func drawFill(gc *draw2dimg.GraphicContext, mg types.MapGeom, scale func(x, y fl
 	}
 
 	return drawfn(mg.Geometry)
+}
+
+// drawTicks draws short lines across a line string, every TickSpacing pixels
+// along it, starting half a spacing from its start. Spacing is measured from
+// the line's own start, so every tile puts the ticks in the same places.
+func drawTicks(gc *draw2dimg.GraphicContext, g *geos.Geom, mg types.MapGeom, scale func(x, y float64) (float64, float64)) {
+	coords := g.CoordSeq().ToCoords()
+	half := mg.TickLength / 2
+	next := mg.TickSpacing / 2
+	walked := 0.0
+
+	for i := 1; i < len(coords); i++ {
+		x0, y0 := scale(coords[i-1][0], coords[i-1][1])
+		x1, y1 := scale(coords[i][0], coords[i][1])
+		dx, dy := x1-x0, y1-y0
+		length := math.Hypot(dx, dy)
+		if length == 0 {
+			continue
+		}
+
+		// unit vector along the segment, and across it
+		ux, uy := dx/length, dy/length
+		for ; next <= walked+length; next += mg.TickSpacing {
+			t := next - walked
+			cx, cy := x0+ux*t, y0+uy*t
+			gc.MoveTo(cx-uy*half, cy+ux*half)
+			gc.LineTo(cx+uy*half, cy-ux*half)
+		}
+		walked += length
+	}
+
+	gc.SetStrokeColor(mg.FillCol)
+	gc.SetLineWidth(mg.TickWidth)
+	gc.Stroke()
 }
