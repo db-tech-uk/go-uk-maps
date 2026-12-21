@@ -39,7 +39,17 @@ func webTileHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	source, err := makeTile(db, tileRequest)
+	// labels decided once for the whole map (see labelblocks), so a label
+	// crossing a tile edge is drawn by both tiles alike
+	mpp := plan.MetresPerPixel
+	minX, minY := plan.West/mpp, -plan.North/mpp
+	labels, err := labelBlocks.Labels(tile.RenderZoom(), minX, minY, minX+float64(plan.Width), minY+float64(plan.Height))
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+
+	source, err := makeTileWithLabels(db, tileRequest, labels)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err)
 		return

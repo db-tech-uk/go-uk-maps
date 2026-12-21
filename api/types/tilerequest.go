@@ -18,6 +18,11 @@ type TileRequest struct {
 	Format     string
 	Quality    int
 	TileGeom   *geos.Geom
+
+	// LabelsOnly fetches only what labels need, and no margin: set when
+	// deciding labels for a region that includes its own margin (see
+	// labelblocks). Never read from a request body.
+	LabelsOnly bool `json:"-"`
 }
 
 // Request limits. The tile image is allocated at TileWidth x TileHeight pixels,

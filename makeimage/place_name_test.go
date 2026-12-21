@@ -220,7 +220,7 @@ func decided(t *testing.T, labels []testLabel, obstacles []*geos.Geom, originX f
 	scale := tileScale(originX)
 	layer, order := testLayer(t, tf, labels, scale)
 
-	placed := decideLabels(gc, []*types.ImageLayer{layer}, order, obstacles, scale, 1)
+	placed := decideLabels(gc, []*types.ImageLayer{layer}, order, obstacles, nil, nil, scale, 1)
 	boxes := make([]string, 0, len(placed))
 	for _, p := range placed {
 		b := p.footprint.Bounds()

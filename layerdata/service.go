@@ -100,7 +100,7 @@ func GetLayerData(db database.StorageEngine, r types.TileRequest) ([]string, map
 	metresPerPixel := tileWidth / r.TileWidth
 
 	// Get the records relevant to the squares
-	records, err = getRecords(db, squares, targetTileGeom, layersToLoad, metresPerPixel)
+	records, err = getRecords(db, squares, targetTileGeom, layersToLoad, metresPerPixel, r.LabelsOnly)
 	if err != nil {
 		return layersToLoad, records, err
 	}
@@ -169,7 +169,9 @@ func expandedArea(db database.StorageEngine, tile *geos.Geom, margin float64) fe
 // labelledRoadsOnly restricts a query to roads that carry a name or a number.
 const labelledRoadsOnly = " AND ((distname IS NOT NULL AND distname <> '') OR (roadnumber IS NOT NULL AND roadnumber <> ''))"
 
-func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targetTileGeom *geos.Geom, layersToLoad []string, metresPerPixel float64) (map[string][]LayerData, error) {
+// With labelsOnly (see TileRequest.LabelsOnly), roads without a name or
+// number are left out and nothing is fetched from a margin.
+func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targetTileGeom *geos.Geom, layersToLoad []string, metresPerPixel float64, labelsOnly bool) (map[string][]LayerData, error) {
 	records := make(map[string][]LayerData)
 
 	labelMargin := labelMarginPixels * metresPerPixel
@@ -179,7 +181,7 @@ func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targe
 
 	for _, layerName := range layersToLoad {
 		area := tileArea
-		if pointLayers[layerName] {
+		if pointLayers[layerName] && !labelsOnly {
 			if pointArea == nil {
 				a := expandedArea(db, targetTileGeom, math.Max(labelMargin, pointMarginMinMetres))
 				pointArea = &a
@@ -201,7 +203,12 @@ func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targe
 
 		fields, orderBy := getDBParams(layerName, db.GetGeomFn())
 
-		if err := fetchInto(db, layerName, fields, orderBy, area, "", seen, &items); err != nil {
+		extra := ""
+		if labelsOnly && layerName == layerRoad {
+			extra = labelledRoadsOnly
+		}
+
+		if err := fetchInto(db, layerName, fields, orderBy, area, extra, seen, &items); err != nil {
 			return records, err
 		}
 
@@ -209,7 +216,7 @@ func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targe
 		// it, and whether a label is drawn depends on the labels around it, so
 		// roads with a name or number are also fetched from a margin around
 		// the tile (see makeimage.placeLabels).
-		if layerName == layerRoad {
+		if layerName == layerRoad && !labelsOnly {
 			if err := fetchInto(db, layerName, fields, orderBy, expandedArea(db, targetTileGeom, labelMargin), labelledRoadsOnly, seen, &items); err != nil {
 				return records, err
 			}

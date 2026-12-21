@@ -5,7 +5,6 @@ import (
 	"math"
 	"sort"
 
-	"github.com/db-tech-uk/go-geos-draw/geom"
 	"github.com/db-tech-uk/go-text/fonts"
 	"github.com/llgcode/draw2d"
 	"github.com/llgcode/draw2d/draw2dimg"
@@ -86,14 +85,16 @@ type labelCandidate struct {
 	// so the cells are the same in every tile).
 	mapX, mapY float64
 	repeats    []repeatRule
-	place      func() (footprint *geos.Geom, draw func() error, ok bool)
+	place      func() (footprint *geos.Geom, drawing LabelDrawing, ok bool)
 }
 
-// placedLabel is a label that was placed: the area it covers (tile pixels)
-// and how to draw it.
+// placedLabel is a label that was placed: the area it covers and how to draw
+// it (tile pixels), and what its repeat rules need to know of it.
 type placedLabel struct {
-	footprint *geos.Geom
-	draw      func() error
+	footprint  *geos.Geom
+	drawing    LabelDrawing
+	repeats    []repeatRule
+	mapX, mapY float64
 }
 
 // placeLabels places the labels of every layer and draws those that touch the
@@ -102,12 +103,12 @@ func placeLabels(r apitypes.TileRequest, gc *draw2dimg.GraphicContext, layers []
 	tileWidth, _ := r.Dims()
 	metresPerPixel := tileWidth / r.TileWidth
 
-	for _, p := range decideLabels(gc, layers, featCodeOrder, obstacles, scale, metresPerPixel) {
+	for _, p := range decideLabels(gc, layers, featCodeOrder, obstacles, nil, nil, scale, metresPerPixel) {
 		if !p.footprint.Intersects(r.TileGeom) {
 			continue
 		}
 
-		if err := p.draw(); err != nil {
+		if err := p.drawing.draw(gc); err != nil {
 			return err
 		}
 	}
@@ -124,10 +125,17 @@ func placeLabels(r apitypes.TileRequest, gc *draw2dimg.GraphicContext, layers []
 // order), a label is left out if it overlaps one already placed (or an
 // obstacle) or breaks a repeat rule, and placed labels are kept, and count as
 // obstacles, whether or not they touch this tile.
-func decideLabels(gc *draw2dimg.GraphicContext, layers []*types.ImageLayer, featCodeOrder []types.FeatCode, obstacles []*geos.Geom, scale func(x, y float64) (float64, float64), metresPerPixel float64) []placedLabel {
+//
+// prior are labels placed before (by neighbouring label blocks, see
+// DecideLabels): they are obstacles and count for the repeat rules. If keep
+// is set, only the candidates it keeps are decided.
+func decideLabels(gc *draw2dimg.GraphicContext, layers []*types.ImageLayer, featCodeOrder []types.FeatCode, obstacles []*geos.Geom, prior []placedLabel, keep func(labelCandidate) bool, scale func(x, y float64) (float64, float64), metresPerPixel float64) []placedLabel {
 	var candidates []labelCandidate
 
 	add := func(c labelCandidate) {
+		if keep != nil && !keep(c) {
+			return
+		}
 		c.seq = len(candidates)
 		candidates = append(candidates, c)
 	}
@@ -169,6 +177,10 @@ func decideLabels(gc *draw2dimg.GraphicContext, layers []*types.ImageLayer, feat
 	for _, o := range obstacles {
 		index.add(o)
 	}
+	for _, p := range prior {
+		index.add(p.footprint)
+		index.recordRules(p.repeats, p.mapX, p.mapY, p.footprint)
+	}
 
 	var placed []placedLabel
 
@@ -186,14 +198,14 @@ func decideLabels(gc *draw2dimg.GraphicContext, layers []*types.ImageLayer, feat
 			continue
 		}
 
-		footprint, draw, ok := c.place()
+		footprint, drawing, ok := c.place()
 		if !ok || index.overlaps(footprint) || index.repeats(c, footprint) {
 			continue
 		}
 
 		index.add(footprint)
-		index.record(c, footprint)
-		placed = append(placed, placedLabel{footprint: footprint, draw: draw})
+		index.recordRules(c.repeats, c.mapX, c.mapY, footprint)
+		placed = append(placed, placedLabel{footprint: footprint, drawing: drawing, repeats: c.repeats, mapX: c.mapX, mapY: c.mapY})
 	}
 
 	return placed
@@ -222,20 +234,18 @@ func pointCandidate(gc *draw2dimg.GraphicContext, l types.MapLabel) labelCandida
 		mapX:     l.Geometry.X(),
 		mapY:     l.Geometry.Y(),
 		repeats:  []repeatRule{sameLabel("point:"+l.Label, pointCellPixels)},
-		place: func() (*geos.Geom, func() error, bool) {
+		place: func() (*geos.Geom, LabelDrawing, bool) {
 			footprint := l.Footprint()
 			if footprint == nil {
-				return nil, nil, false
+				return nil, LabelDrawing{}, false
 			}
 
 			// a station's or spot height's dot is drawn with the map's
 			// geometry, so it shows whether or not its name fits; the name
 			// is beside it (besideDot) and keeps clear of it (dotBoxes)
-			return footprint, func() error {
-				setLabelFont(gc, &l)
+			setLabelFont(gc, &l)
 
-				return l.DrawText(gc)
-			}, true
+			return footprint, mapLabelDrawing(l, false), true
 		},
 	}
 }
@@ -261,20 +271,13 @@ func numberCandidate(gc *draw2dimg.GraphicContext, l types.MapLabel) labelCandid
 		c.repeats = []repeatRule{sameLabel("junction:"+l.Label, junctionCellPixels)}
 	}
 
-	c.place = func() (*geos.Geom, func() error, bool) {
+	c.place = func() (*geos.Geom, LabelDrawing, bool) {
 		if l.Dimensions.Envelope == nil {
-			return nil, nil, false
+			return nil, LabelDrawing{}, false
 		}
+		setLabelFont(gc, &l)
 
-		return l.Dimensions.Envelope, func() error {
-			setLabelFont(gc, &l)
-
-			if err := l.DrawBackground(gc); err != nil {
-				return err
-			}
-
-			return l.DrawText(gc)
-		}, true
+		return l.Dimensions.Envelope, mapLabelDrawing(l, true), true
 	}
 
 	return c
@@ -369,29 +372,26 @@ func roadNameCandidates(gc *draw2dimg.GraphicContext, order []string, labels map
 					mapX:     anchor.X(),
 					mapY:     anchor.Y(),
 					repeats:  []repeatRule{sameLabel("name:"+name, nameCellPixels)},
-					place: func() (*geos.Geom, func() error, bool) {
+					place: func() (*geos.Geom, LabelDrawing, bool) {
 						road, ok := roadAt()
 						if !ok {
-							return nil, nil, false
+							return nil, LabelDrawing{}, false
 						}
 
 						fonts.SetFont(gc, tf)
 						glyphs, footprint, ok := road.place(gc, name, shift, tf)
 						if !ok {
-							return nil, nil, false
+							return nil, LabelDrawing{}, false
 						}
 
-						return footprint, func() error {
-							fonts.SetFont(gc, tf)
+						drawing := LabelDrawing{Font: labelFont(tf)}
+						for _, glyph := range glyphs {
+							drawing.Texts = append(drawing.Texts, LabelText{
+								X: glyph.Pos[0], Y: glyph.Pos[1], Rotation: glyph.Rotation, Text: string(glyph.Char),
+							})
+						}
 
-							for _, glyph := range glyphs {
-								if err := geom.DrawRune(gc, glyph.Pos, face, glyph.Rotation, glyph.Char); err != nil {
-									return err
-								}
-							}
-
-							return nil
-						}, true
+						return footprint, drawing, true
 					},
 				}
 			}
@@ -525,11 +525,12 @@ func (ix *labelIndex) overlaps(g *geos.Geom) bool {
 	return false
 }
 
-// ruleCell names the grid cell (fixed to the map) of a candidate under rule.
-func (ix *labelIndex) ruleCell(rule repeatRule, c labelCandidate) string {
+// ruleCell names the grid cell (fixed to the map) of a label at mapX, mapY
+// under rule.
+func (ix *labelIndex) ruleCell(rule repeatRule, mapX, mapY float64) string {
 	size := rule.cellPixels * ix.metresPerPixel
 
-	return fmt.Sprintf("%s|%d|%d", rule.key, int64(math.Floor(c.mapX/size)), int64(math.Floor(c.mapY/size)))
+	return fmt.Sprintf("%s|%d|%d", rule.key, int64(math.Floor(mapX/size)), int64(math.Floor(mapY/size)))
 }
 
 // repeats reports whether placing candidate c, covering g, would break one
@@ -538,7 +539,7 @@ func (ix *labelIndex) ruleCell(rule repeatRule, c labelCandidate) string {
 // copy of its label.
 func (ix *labelIndex) cellTaken(c labelCandidate) bool {
 	for _, rule := range c.repeats {
-		if rule.cellPixels > 0 && ix.taken[ix.ruleCell(rule, c)] {
+		if rule.cellPixels > 0 && ix.taken[ix.ruleCell(rule, c.mapX, c.mapY)] {
 			return true
 		}
 	}
@@ -548,7 +549,7 @@ func (ix *labelIndex) cellTaken(c labelCandidate) bool {
 
 func (ix *labelIndex) repeats(c labelCandidate, g *geos.Geom) bool {
 	for _, rule := range c.repeats {
-		if rule.cellPixels > 0 && ix.taken[ix.ruleCell(rule, c)] {
+		if rule.cellPixels > 0 && ix.taken[ix.ruleCell(rule, c.mapX, c.mapY)] {
 			return true
 		}
 
@@ -564,10 +565,12 @@ func (ix *labelIndex) repeats(c labelCandidate, g *geos.Geom) bool {
 	return false
 }
 
-func (ix *labelIndex) record(c labelCandidate, g *geos.Geom) {
-	for _, rule := range c.repeats {
+// recordRules records a label placed at mapX, mapY covering g for its repeat
+// rules.
+func (ix *labelIndex) recordRules(rules []repeatRule, mapX, mapY float64, g *geos.Geom) {
+	for _, rule := range rules {
 		if rule.cellPixels > 0 {
-			ix.taken[ix.ruleCell(rule, c)] = true
+			ix.taken[ix.ruleCell(rule, mapX, mapY)] = true
 		}
 		ix.placed[rule.key] = append(ix.placed[rule.key], g)
 	}
