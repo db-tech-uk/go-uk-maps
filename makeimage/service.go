@@ -66,7 +66,7 @@ func DrawImage(r apitypes.TileRequest, layerOrder []string, layerData map[string
 	}
 
 	m := image.NewRGBA(image.Rect(0, 0, int(r.TileWidth), int(r.TileHeight)))
-	draw.Draw(m, m.Bounds(), &image.Uniform{colours.White}, image.Point{0, 0}, draw.Src)
+	draw.Draw(m, m.Bounds(), &image.Uniform{colours.OsBackground}, image.Point{0, 0}, draw.Src)
 	gc := draw2dimg.NewGraphicContext(m)
 	gc.SetDPI(72)
 
