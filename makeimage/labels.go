@@ -50,6 +50,11 @@ const (
 	anchorSpacingPixels = 50.0
 )
 
+// roadNameShifts are where else along the road, in name widths from the
+// anchor, a road name is tried when it does not fit centred on any anchor,
+// for instance because a place name sits over the middle of the road.
+var roadNameShifts = []float64{-0.75, 0.75}
+
 // repeatRule limits copies of labels sharing key: at most one per grid cell
 // of cellPixels (if set), and none within minDistance pixels of another.
 type repeatRule struct {
@@ -172,6 +177,12 @@ func decideLabels(gc *draw2dimg.GraphicContext, layers []*types.ImageLayer, feat
 		// a repeat, or already inside a placed label, settles it without the
 		// layout (the same decision, much cheaper)
 		if c.anchor != nil && (index.repeats(c, c.anchor) || index.overlaps(c.anchor)) {
+			continue
+		}
+
+		// the cells of the repeat rules depend only on the candidate, not on
+		// where it is laid out
+		if index.cellTaken(c) {
 			continue
 		}
 
@@ -333,40 +344,69 @@ func roadNameCandidates(gc *draw2dimg.GraphicContext, order []string, labels map
 			}
 			offered = append(offered, point)
 
-			add(labelCandidate{
-				priority: prioRoadName,
-				rank:     roadClassRank(l.FeatCode),
-				// the name, then longest feature first, as offered
-				key:     fmt.Sprintf("%s|%020.6f|%s", name, 1e12-l.Geometry.Length(), l.ID),
-				anchor:  point,
-				mapX:    anchor.X(),
-				mapY:    anchor.Y(),
-				repeats: []repeatRule{sameLabel("name:"+name, nameCellPixels)},
-				place: func() (*geos.Geom, func() error, bool) {
-					chain := nearest(chains, anchor)
-					if chain == nil {
-						return nil, nil, false
+			length := l.Geometry.Length()
+
+			// the road near the anchor, worked out by the first position
+			// tried there and shared by the rest
+			var road *roadNameLine
+			var roadDone, roadOK bool
+			roadAt := func() (*roadNameLine, bool) {
+				if !roadDone {
+					roadDone = true
+					if chain := nearest(chains, anchor); chain != nil {
+						road, roadOK = newRoadNameLine(name, chain, anchor, scale, tf)
 					}
+				}
 
-					fonts.SetFont(gc, tf)
-					glyphs, footprint, ok := placeRoadNameAt(gc, name, chain, anchor, scale, tf)
-					if !ok {
-						return nil, nil, false
-					}
+				return road, roadOK
+			}
 
-					return footprint, func() error {
-						fonts.SetFont(gc, tf)
-
-						for _, glyph := range glyphs {
-							if err := geom.DrawRune(gc, glyph.Pos, face, glyph.Rotation, glyph.Char); err != nil {
-								return err
-							}
+			candidate := func(shift float64, key string, anchorPoint *geos.Geom) labelCandidate {
+				return labelCandidate{
+					priority: prioRoadName,
+					rank:     roadClassRank(l.FeatCode),
+					key:      key,
+					anchor:   anchorPoint,
+					mapX:     anchor.X(),
+					mapY:     anchor.Y(),
+					repeats:  []repeatRule{sameLabel("name:"+name, nameCellPixels)},
+					place: func() (*geos.Geom, func() error, bool) {
+						road, ok := roadAt()
+						if !ok {
+							return nil, nil, false
 						}
 
-						return nil
-					}, true
-				},
-			})
+						fonts.SetFont(gc, tf)
+						glyphs, footprint, ok := road.place(name, shift, tf)
+						if !ok {
+							return nil, nil, false
+						}
+
+						return footprint, func() error {
+							fonts.SetFont(gc, tf)
+
+							for _, glyph := range glyphs {
+								if err := geom.DrawRune(gc, glyph.Pos, face, glyph.Rotation, glyph.Char); err != nil {
+									return err
+								}
+							}
+
+							return nil
+						}, true
+					},
+				}
+			}
+
+			// centred on the anchor: the name, then longest feature first, as
+			// offered
+			add(candidate(0, fmt.Sprintf("%s|%020.6f|%s", name, 1e12-length, l.ID), point))
+
+			// moved along the road, tried after every centred place for the
+			// name ("~" sorts after the digits). A moved name need not cover
+			// the anchor, so it has none to check early.
+			for i, shift := range roadNameShifts {
+				add(candidate(shift, fmt.Sprintf("%s|~%d|%020.6f|%s", name, i, 1e12-length, l.ID), nil))
+			}
 		}
 	}
 }
@@ -495,6 +535,18 @@ func (ix *labelIndex) ruleCell(rule repeatRule, c labelCandidate) string {
 
 // repeats reports whether placing candidate c, covering g, would break one
 // of its repeat rules.
+// cellTaken reports whether a cell of one of c's repeat rules already holds a
+// copy of its label.
+func (ix *labelIndex) cellTaken(c labelCandidate) bool {
+	for _, rule := range c.repeats {
+		if rule.cellPixels > 0 && ix.taken[ix.ruleCell(rule, c)] {
+			return true
+		}
+	}
+
+	return false
+}
+
 func (ix *labelIndex) repeats(c labelCandidate, g *geos.Geom) bool {
 	for _, rule := range c.repeats {
 		if rule.cellPixels > 0 && ix.taken[ix.ruleCell(rule, c)] {
