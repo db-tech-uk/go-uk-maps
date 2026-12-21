@@ -20,7 +20,7 @@ type ShapeType struct {
 //nolint:goconst
 var ShapeTypes = map[FeatCode]ShapeType{
 	// Building.shp
-	FEAT_BUILDING: {colours.Darkpeach, colours.Peach, LINE, "building", LABEL}, // Building
+	FEAT_BUILDING: {colours.OsBuildingOutline, colours.Peach, LINE, "building", LABEL}, // Building
 
 	// Glasshouse.shp
 	FEAT_GLASSHOUSE: {colours.Lightgrey, colours.Lightgrey, LINE, "glasshouse", LABEL}, // Glasshouse
@@ -105,7 +105,7 @@ var ShapeTypes = map[FeatCode]ShapeType{
 	FEAT_ROAD_SERVICES:             {colours.Lightgrey, colours.Lightgrey, ROAD_SERVICES, "point", LABEL},    // Road Services 25259
 
 	// Woodland.shp
-	FEAT_WOODLAND: {colours.Darkgreen, colours.Lightgreen, NO_LABEL, "woodland", LABEL}, // Woodland : Polygon
+	FEAT_WOODLAND: {colours.Lightgreen, colours.Lightgreen, NO_LABEL, "woodland", LABEL}, // Woodland : Polygon
 
 	// Ornament.shp
 	FEAT_CUSTOM_LANDFORM: {colours.Grey, colours.Grey, NO_LABEL, "landform", LABEL}, // Custom Landform : Polygon

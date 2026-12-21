@@ -30,6 +30,12 @@ var (
 	OsARoadName       = color.RGBA{0xD7, 0x12, 0x36, 0xFF}
 	OsBRoadName       = color.RGBA{0xD8, 0x78, 0x13, 0xFF}
 
+	// National Grid lines, as on OS's raster.
+	OsGridLine = color.RGBA{0x8E, 0xD8, 0xEA, 0xFF}
+
+	// Building outlines, as on OS's raster (greyer than its fill's brown).
+	OsBuildingOutline = color.RGBA{0x88, 0x88, 0x88, 0xFF}
+
 	// Railways (OS's stylesheet: #646464; tunnels at 85% opacity, here
 	// already blended with the background).
 	OsRailway       = color.RGBA{0x64, 0x64, 0x64, 0xFF}
