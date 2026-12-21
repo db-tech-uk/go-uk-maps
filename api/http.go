@@ -7,16 +7,19 @@ import (
 
 	"go-uk-maps/database"
 	"go-uk-maps/httpserver"
+	"go-uk-maps/labelblocks"
 )
 
 var (
-	HttpPort string = "8080"
-	db       database.StorageEngine
+	HttpPort    string = "8080"
+	db          database.StorageEngine
+	labelBlocks *labelblocks.Service
 )
 
 func Start(dbcn database.StorageEngine) {
 	// Assign db to local var
 	db = dbcn
+	labelBlocks = labelblocks.New(db)
 
 	// Whats happening?
 	logger.Log(
@@ -49,6 +52,9 @@ func getMux() *http.ServeMux {
 	// Favicon
 	mux.Handle("/favicon.ico", http.HandlerFunc(faviconHandler))
 	mux.Handle("/", http.HandlerFunc(tileHandler))
+
+	// Web Mercator tiles for web maps: /{z}/{x}/{y}.png and /{z}/{x}/{y}@2x.png
+	mux.Handle("GET /{z}/{x}/{y}", http.HandlerFunc(webTileHandler))
 
 	return mux
 }

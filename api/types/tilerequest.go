@@ -18,15 +18,22 @@ type TileRequest struct {
 	Format     string
 	Quality    int
 	TileGeom   *geos.Geom
+
+	// LabelsOnly fetches only what labels need, and no margin: set when
+	// deciding labels for a region that includes its own margin (see
+	// labelblocks). Never read from a request body.
+	LabelsOnly bool `json:"-"`
 }
 
 // Request limits. The tile image is allocated at TileWidth x TileHeight pixels,
 // and Zoom scales both the ground area fetched from the database and the size of
 // icons and fonts, so unbounded values let a single request exhaust memory/CPU.
+// A low zoom is the costly end (more ground); MaxZoom only has to allow web map
+// zoom 17 @2x tiles, drawn at about 28.5 (webtile.Tile.RenderZoom).
 const (
 	MaxTileDimension = 4096
 	MinZoom          = 0.25
-	MaxZoom          = 20.0
+	MaxZoom          = 30.0
 	MinQuality       = 1
 	MaxQuality       = 100
 )

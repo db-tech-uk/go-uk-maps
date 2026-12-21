@@ -27,6 +27,11 @@ func prepareLabel(gc *draw2dimg.GraphicContext, l *types.ImageLayer, a types.Lay
 		if err != nil {
 			return err
 		}
+
+		// the size class sets the size; water names keep OS's blue
+		if a.FeatCode == types.FEAT_HYDROGRAPHY {
+			labelStyle.LabelTextStyle.Color = types.LabelStyles[types.HYDROGRAPHY].LabelTextStyle.Color
+		}
 		a.LabelStyle = labelStyle
 
 		_, err = GetLabelText(a.LabelText, a.LabelFieldNames[0])
@@ -51,9 +56,13 @@ func prepareLabel(gc *draw2dimg.GraphicContext, l *types.ImageLayer, a types.Lay
 		LineCol:       a.ShapeType.LineCol,
 		FillCol:       a.ShapeType.FillCol,
 		Zoom:          l.Zoom,
-		Radius:        a.RenderType.DotRadius * l.Zoom,
-		Thickness:     a.RenderType.LineThickness * l.Zoom,
+		Radius:        a.RenderType.DotRadius * types.LineScale(l.Zoom),
+		Thickness:     a.RenderType.LineThickness * types.LineScale(l.Zoom),
 		ShouldSplitFn: types.ShouldSplit,
+	}
+
+	if dataType == types.CARTOGRAPHIC {
+		mlBase.FontHeight = a.CartographicFontDetails.FontHeight
 	}
 
 	if _type == geos.TypeIDPoint {
@@ -81,6 +90,7 @@ func prepareLabel(gc *draw2dimg.GraphicContext, l *types.ImageLayer, a types.Lay
 			if err != nil {
 				return err
 			}
+			besideDot(&ml)
 
 			if dataType == types.CARTOGRAPHIC {
 				if _, exists := l.Labels.Labels[a.FeatCode]; !exists {
@@ -111,16 +121,12 @@ func prepareLabel(gc *draw2dimg.GraphicContext, l *types.ImageLayer, a types.Lay
 			if label != "" {
 				typeFace = GetTypeFace(gc, l, a.LabelStyle.LabelTextStyle)
 
-				// build label for a name
+				// a name; drawRoadNames lays it out along the road, so it is not
+				// built (measured) here
 				ml = *mlBase
 				ml.Label = label
 				ml.LabelType = types.LABEL_NAME
 				ml.TypeFace = typeFace
-
-				err := ml.Build(scale)
-				if err != nil {
-					return err
-				}
 
 				if _, exists := l.Labels.Names[a.FeatCode]; !exists {
 					l.Labels.Names[a.FeatCode] = make(map[string]types.MapLabel)
@@ -161,4 +167,22 @@ func prepareLabel(gc *draw2dimg.GraphicContext, l *types.ImageLayer, a types.Lay
 	}
 
 	return nil
+}
+
+// besideDot moves the text of a label drawn with a dot (a station, a spot
+// height) beside the dot, as OS writes it: a spot height's to the left, others
+// to the right, a third of the dot's width clear of it. Text centred on the
+// point would cover the dot.
+func besideDot(ml *types.MapLabel) {
+	if ml.Radius <= 0 || ml.Rotation != 0 || ml.Dimensions.Center == nil || ml.Dimensions.Width == nil {
+		return
+	}
+
+	offset := ml.Radius + ml.Thickness/2 + ml.Radius*2/3 + *ml.Dimensions.Width/2
+	if ml.FeatCode == types.FEAT_HEIGHTED_POINT { //nolint:misspell
+		offset = -offset
+	}
+
+	center := *ml.Dimensions.Center
+	ml.SetCenter([]float64{center[0] + offset, center[1]})
 }

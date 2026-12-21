@@ -10,6 +10,7 @@ import (
 	"github.com/twpayne/go-geos"
 	"golang.org/x/image/draw"
 
+	"go-uk-maps/colours"
 	"go-uk-maps/makeimage/types"
 )
 
@@ -48,13 +49,18 @@ func prepareGeom(m draw.Image, l *types.ImageLayer, assetsAdded types.AssetsAdde
 			assetsAdded[a.FeatCode][types.LABEL_ICON] = make(map[string]types.ImageAsset)
 		}
 
+		// the icon's box in tile pixels, which labels keep clear of
 		assetsAdded[a.FeatCode][types.LABEL_ICON][a.ID] = types.ImageAsset{
 			ID:        a.ID,
 			LayerType: a.LayerType,
+			LabelType: types.LABEL_ICON,
 			FeatCode:  a.FeatCode,
-			Geometry:  a.Geometry,
+			Geometry:  geos.NewGeomFromBounds(x-iconWidth/2, y-iconHeight/2, x+iconWidth/2, y+iconHeight/2),
 		}
 	} else {
+		lineScale := types.LineScale(l.Zoom)
+		renderType := a.ShapeType.RenderType
+		thickness := a.RenderType.LineThickness * lineScale
 		mg := types.MapGeom{
 			ID:          a.ID,
 			LayerType:   a.LayerType,
@@ -63,14 +69,29 @@ func prepareGeom(m draw.Image, l *types.ImageLayer, assetsAdded types.AssetsAdde
 			FeatCode:    featCode,
 			LineCol:     a.ShapeType.LineCol,
 			FillCol:     a.ShapeType.FillCol,
-			Radius:      a.RenderType.DotRadius * l.Zoom,
-			Thickness:   a.RenderType.LineThickness * l.Zoom,
-			StrokeWidth: a.RenderType.StrokeWidth * l.Zoom,
+			Radius:      a.RenderType.DotRadius * lineScale,
+			Thickness:   thickness,
+			StrokeWidth: a.RenderType.StrokeWidth * lineScale,
+			CentreWidth: types.CentreLines[renderType] * lineScale,
+			CentreCol:   colours.White,
+		}
+
+		for _, d := range types.LineDashes[renderType] {
+			mg.Dash = append(mg.Dash, d*thickness)
+		}
+
+		if t, ok := types.RailTicks[renderType]; ok {
+			mg.TickLength = t.Length * lineScale
+			mg.TickSpacing = t.Spacing * lineScale
+			mg.TickWidth = t.Width * lineScale
 		}
 
 		switch gtype {
 		case geos.TypeIDPoint:
-			l.Geometries.Points[dataType] = append(l.Geometries.Points[dataType], mg)
+			// only dots are drawn as geometry; other points are labels
+			if types.Dots[renderType] {
+				l.Geometries.Points[dataType] = append(l.Geometries.Points[dataType], mg)
+			}
 		case geos.TypeIDLineString, geos.TypeIDLinearRing:
 			l.Geometries.Lines[dataType] = append(l.Geometries.Lines[dataType], mg)
 		case geos.TypeIDPolygon:
