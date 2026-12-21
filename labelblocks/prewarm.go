@@ -10,10 +10,11 @@ import (
 )
 
 // Prewarm decides and stores every block of an area (National Grid metres)
-// at each zoom, so tiles there need not wait for them. Blocks are decided a
-// colour at a time, workers at once: blocks of one colour are never
+// at each zoom, so tiles there need not wait for them; if include is set,
+// only the blocks it includes (given their area in metres). Blocks are
+// decided a colour at a time, workers at once: blocks of one colour are never
 // neighbours, and those of lower colours they depend on are done by then.
-func (s *Service) Prewarm(zooms []float64, minE, minN, maxE, maxN float64, workers int) error {
+func (s *Service) Prewarm(zooms []float64, minE, minN, maxE, maxN float64, workers int, include func(minE, minN, maxE, maxN float64) bool) error {
 	if workers < 1 {
 		workers = 1
 	}
@@ -32,6 +33,9 @@ func (s *Service) Prewarm(zooms []float64, minE, minN, maxE, maxN float64, worke
 
 		var done atomic.Int64
 
+		// progress about every half percent
+		every := max(int64(100), total/200)
+
 		for colour := range 4 {
 			keys := make(chan Key)
 			errs := make(chan error, workers)
@@ -46,7 +50,7 @@ func (s *Service) Prewarm(zooms []float64, minE, minN, maxE, maxN float64, worke
 							errs <- fmt.Errorf("block %v: %w", k, err)
 							return
 						}
-						if n := done.Add(1); n%100 == 0 {
+						if n := done.Add(1); n%every == 0 {
 							logger.Log(
 								logger.LVL_APP,
 								fmt.Sprintf("label blocks: zoom %v, %d of %d (%s)", zoom, n, total, time.Since(started).Round(time.Second)),
@@ -62,6 +66,19 @@ func (s *Service) Prewarm(zooms []float64, minE, minN, maxE, maxN float64, worke
 					k := Key{Zoom: zoom, BX: bx, BY: by}
 					if k.colour() != colour {
 						continue
+					}
+					if include != nil {
+						size := BlockPixels * mpp
+						west, north := float64(bx)*size, -float64(by)*size
+						if !include(west, north-size, west+size, north) {
+							if n := done.Add(1); n%every == 0 {
+								logger.Log(
+									logger.LVL_APP,
+									fmt.Sprintf("label blocks: zoom %v, %d of %d (%s)", zoom, n, total, time.Since(started).Round(time.Second)),
+								)
+							}
+							continue
+						}
 					}
 					select {
 					case keys <- k:

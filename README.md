@@ -36,7 +36,8 @@ in memory). A tile in an area no tile has asked for yet waits for its blocks:
 about 2 seconds at zoom 16, up to a minute at zoom 12 in a city.
 
 Decide an area's labels ahead of time, at every zoom, with `-labels-prewarm`
-(National Grid metres, `minE,minN,maxE,maxN`), then exit:
+(National Grid metres, `minE,minN,maxE,maxN`, or `all` for every 100km
+square with data), then exit:
 
 ```
 ./go-uk-maps -v -dbengine mysql -dbhost 127.0.0.1 -dbport 3307 -labels-prewarm 380000,400000,400000,420000 -labels-workers 8
