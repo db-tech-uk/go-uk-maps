@@ -5,6 +5,7 @@ import (
 	"image"
 	"math"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/db-tech-uk/go-text/fonts"
@@ -61,11 +62,11 @@ func TestTextScale(t *testing.T) {
 }
 
 func TestPlaceRoadNameAtCentresOnAnchor(t *testing.T) {
-	_, tf := testTypeFace(t)
+	gc, tf := testTypeFace(t)
 	road := mustWKT(t, "LINESTRING(0 100,400 100)")
 	anchor := mustWKT(t, "POINT(200 100)")
 
-	glyphs, footprint, ok := placeRoadNameAt("King Street", road, anchor, 0, tileScale(0), tf)
+	glyphs, footprint, ok := placeRoadNameAt(gc, "King Street", road, anchor, tileScale(0), tf)
 	if !ok {
 		t.Fatal("expected the name to be placed")
 	}
@@ -82,11 +83,11 @@ func TestPlaceRoadNameAtCentresOnAnchor(t *testing.T) {
 
 // Near the end of a road the name moves back along it rather than running off.
 func TestPlaceRoadNameAtStaysOnRoad(t *testing.T) {
-	_, tf := testTypeFace(t)
+	gc, tf := testTypeFace(t)
 	road := mustWKT(t, "LINESTRING(0 100,150 100)")
 	anchor := mustWKT(t, "POINT(145 100)")
 
-	_, footprint, ok := placeRoadNameAt("King Street", road, anchor, 0, tileScale(0), tf)
+	_, footprint, ok := placeRoadNameAt(gc, "King Street", road, anchor, tileScale(0), tf)
 	if !ok {
 		t.Fatal("expected the name to be placed")
 	}
@@ -97,9 +98,9 @@ func TestPlaceRoadNameAtStaysOnRoad(t *testing.T) {
 }
 
 func TestPlaceRoadNameAtTooShort(t *testing.T) {
-	_, tf := testTypeFace(t)
+	gc, tf := testTypeFace(t)
 
-	if _, _, ok := placeRoadNameAt("Huddersfield Road", mustWKT(t, "LINESTRING(0 0,20 0)"), mustWKT(t, "POINT(10 0)"), 0, tileScale(0), tf); ok {
+	if _, _, ok := placeRoadNameAt(gc, "Huddersfield Road", mustWKT(t, "LINESTRING(0 0,20 0)"), mustWKT(t, "POINT(10 0)"), tileScale(0), tf); ok {
 		t.Error("expected no placement on a road shorter than the name")
 	}
 }
@@ -372,20 +373,26 @@ func TestMapLabelFootprintRotated(t *testing.T) {
 }
 
 // Zoomed out, a bending road's vertices are a pixel or two apart. Letters are
-// still spaced by their advance along the line: no gaps where the segments are
-// shorter than a letter, as text.TextAlongLine left ("W hit wo rth Road").
-func TestLettersAlongLineEvenOnShortSegments(t *testing.T) {
-	_, tf := testTypeFace(t)
+// still spaced by their advance along the road: text.TextAlongLine before
+// go-text v1.1.1 dropped segments shorter than half a letter, leaving gaps
+// ("W hit wo rth Road"), or no letters at all on a line of short segments.
+func TestPlaceRoadNameAtEvenOnShortSegments(t *testing.T) {
+	gc, tf := testTypeFace(t)
 	label := "Whitworth Road"
 
-	// a gentle arc of 1.5 pixel segments
-	var coords [][]float64
+	// a gentle arc of 1.5 pixel segments, the name centred on its middle
+	points := make([]string, 0, 201)
 	for i := 0; i <= 200; i++ {
 		a := float64(i) * 0.004
-		coords = append(coords, []float64{400 * math.Sin(a), 400 - 400*math.Cos(a)})
+		points = append(points, fmt.Sprintf("%v %v", 400*math.Sin(a), 400-400*math.Cos(a)))
 	}
+	road := mustWKT(t, "LINESTRING("+strings.Join(points, ",")+")")
+	anchor := mustWKT(t, fmt.Sprintf("POINT(%v %v)", 400*math.Sin(0.4), 400-400*math.Cos(0.4)))
 
-	glyphs := lettersAlongLine(label, coords, tf)
+	glyphs, _, ok := placeRoadNameAt(gc, label, road, anchor, tileScale(0), tf)
+	if !ok {
+		t.Fatal("expected the name to be placed")
+	}
 	if len(glyphs) != len([]rune(label)) {
 		t.Fatalf("%d glyphs for %d letters", len(glyphs), len([]rune(label)))
 	}

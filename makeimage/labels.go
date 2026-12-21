@@ -377,7 +377,7 @@ func roadNameCandidates(gc *draw2dimg.GraphicContext, order []string, labels map
 						}
 
 						fonts.SetFont(gc, tf)
-						glyphs, footprint, ok := road.place(name, shift, tf)
+						glyphs, footprint, ok := road.place(gc, name, shift, tf)
 						if !ok {
 							return nil, nil, false
 						}
