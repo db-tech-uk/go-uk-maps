@@ -13,6 +13,8 @@ import (
 	"go-uk-maps/api"
 	"go-uk-maps/database"
 	"go-uk-maps/globvar"
+	"go-uk-maps/labelblocks"
+	"go-uk-maps/webtile"
 )
 
 var (
@@ -46,6 +48,14 @@ func main() {
 	flag.StringVar(&dbfolder, "dbfolder", dbfolder, "the storage folder for flatfile database eg. sqlite")
 	flag.StringVar(&httpport, "httpport", httpport, "the port to serve HTTP on")
 
+	// Label blocks (see package labelblocks)
+	var labelsPrewarm string
+	var labelsClear bool
+	labelsWorkers := 4
+	flag.StringVar(&labelsPrewarm, "labels-prewarm", "", "decide and store the labels of an area, minE,minN,maxE,maxN (National Grid metres), at every web map zoom, then exit")
+	flag.IntVar(&labelsWorkers, "labels-workers", labelsWorkers, "label blocks decided at once by -labels-prewarm")
+	flag.BoolVar(&labelsClear, "labels-clear", false, "forget all stored label blocks (after importing the map data again), then exit")
+
 	flag.Parse()
 
 	// Database
@@ -75,12 +85,53 @@ func main() {
 
 	db := database.Start(dbConfig)
 
+	if labelsClear || labelsPrewarm != "" {
+		os.Exit(runLabels(db, labelsClear, labelsPrewarm, labelsWorkers))
+	}
+
 	// Start our api
 	api.HttpPort = httpport
 	api.Start(db)
 
 	// Plan for a graceful exit
 	gracefulExit()
+}
+
+// runLabels clears or prewarms the stored label blocks, returning the exit
+// code.
+func runLabels(db database.StorageEngine, clearBlocks bool, prewarm string, workers int) int {
+	blocks := labelblocks.New(db)
+
+	if clearBlocks {
+		if err := blocks.Clear(); err != nil {
+			logger.Log(logger.LVL_ERROR, fmt.Sprintf("clearing label blocks: %v", err))
+			logger.Stop()
+
+			return 1
+		}
+		logger.Log(logger.LVL_APP, "label blocks cleared")
+	}
+
+	if prewarm != "" {
+		var minE, minN, maxE, maxN float64
+		if _, err := fmt.Sscanf(prewarm, "%f,%f,%f,%f", &minE, &minN, &maxE, &maxN); err != nil {
+			logger.Log(logger.LVL_ERROR, fmt.Sprintf("-labels-prewarm wants minE,minN,maxE,maxN: %v", err))
+			logger.Stop()
+
+			return 2
+		}
+
+		if err := blocks.Prewarm(webtile.RenderZooms(), minE, minN, maxE, maxN, workers); err != nil {
+			logger.Log(logger.LVL_ERROR, fmt.Sprintf("prewarming label blocks: %v", err))
+			logger.Stop()
+
+			return 1
+		}
+	}
+
+	logger.Stop()
+
+	return 0
 }
 
 func gracefulExit() {

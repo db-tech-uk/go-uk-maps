@@ -242,6 +242,12 @@ func (l MapLabel) DrawText(gc *draw2dimg.GraphicContext) error {
 	return nil
 }
 
+// LinePositions returns where DrawText starts each line: the left end of its
+// baseline, in tile pixels.
+func (l MapLabel) LinePositions() [][]float64 {
+	return l.linePositions()
+}
+
 // linePositions returns where DrawText starts each line: the left end of its
 // baseline, in tile pixels. DrawString rotates each line about this point.
 func (l MapLabel) linePositions() [][]float64 {

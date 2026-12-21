@@ -115,3 +115,21 @@ func makeTile(db database.StorageEngine, r types.TileRequest) (*image.Image, err
 
 	return makeimage.DrawImage(r, layerOrder, layerData)
 }
+
+// makeTileWithLabels draws a tile with labels decided beforehand (see
+// labelblocks) instead of placing its own.
+func makeTileWithLabels(db database.StorageEngine, r types.TileRequest, labels []makeimage.StoredLabel) (*image.Image, error) {
+	tileGeom, err := geom.BoundsGeom(0.0, r.TileWidth, 0.0, r.TileHeight)
+	if err != nil {
+		return nil, err
+	}
+
+	r.TileGeom = tileGeom
+
+	layerOrder, layerData, err := layerdata.GetLayerData(db, r)
+	if err != nil {
+		return nil, err
+	}
+
+	return makeimage.DrawImageWithLabels(r, layerOrder, layerData, labels)
+}

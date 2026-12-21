@@ -125,6 +125,25 @@ func (t Tile) RenderZoom() float64 {
 	return 10 / metresPerPixel * float64(t.Scale)
 }
 
+// RenderZooms are the render zooms of every tile served, each once: zoom
+// level z at @2x draws at the same zoom as z+1 at 1x.
+func RenderZooms() []float64 {
+	var zooms []float64
+	seen := make(map[float64]bool)
+
+	for z := MinZoom; z <= MaxZoom; z++ {
+		for _, scale := range []int{1, 2} {
+			zoom := Tile{Z: z, Scale: scale}.RenderZoom()
+			if !seen[zoom] {
+				seen[zoom] = true
+				zooms = append(zooms, zoom)
+			}
+		}
+	}
+
+	return zooms
+}
+
 // lonLat is the longitude and latitude of a point given in tile pixels.
 func (t Tile) lonLat(px, py float64) (float64, float64) {
 	world := float64(t.Pixels()) * math.Exp2(float64(t.Z))
