@@ -52,7 +52,7 @@ func main() {
 	var labelsPrewarm string
 	var labelsClear bool
 	labelsWorkers := 4
-	flag.StringVar(&labelsPrewarm, "labels-prewarm", "", "decide and store the labels of an area, minE,minN,maxE,maxN (National Grid metres), at every web map zoom, then exit")
+	flag.StringVar(&labelsPrewarm, "labels-prewarm", "", "decide and store the labels of an area, minE,minN,maxE,maxN (National Grid metres), or all (the 100km squares with data), at every web map zoom, then exit")
 	flag.IntVar(&labelsWorkers, "labels-workers", labelsWorkers, "label blocks decided at once by -labels-prewarm")
 	flag.BoolVar(&labelsClear, "labels-clear", false, "forget all stored label blocks (after importing the map data again), then exit")
 
@@ -113,15 +113,21 @@ func runLabels(db database.StorageEngine, clearBlocks bool, prewarm string, work
 	}
 
 	if prewarm != "" {
-		var minE, minN, maxE, maxN float64
-		if _, err := fmt.Sscanf(prewarm, "%f,%f,%f,%f", &minE, &minN, &maxE, &maxN); err != nil {
-			logger.Log(logger.LVL_ERROR, fmt.Sprintf("-labels-prewarm wants minE,minN,maxE,maxN: %v", err))
-			logger.Stop()
+		// "all": the whole National Grid, the 100km squares with data only
+		minE, minN, maxE, maxN := 0.0, 0.0, 700000.0, 1300000.0
+		include := labelblocks.DataSquares(db)
 
-			return 2
+		if prewarm != "all" {
+			include = nil
+			if _, err := fmt.Sscanf(prewarm, "%f,%f,%f,%f", &minE, &minN, &maxE, &maxN); err != nil {
+				logger.Log(logger.LVL_ERROR, fmt.Sprintf("-labels-prewarm wants minE,minN,maxE,maxN or all: %v", err))
+				logger.Stop()
+
+				return 2
+			}
 		}
 
-		if err := blocks.Prewarm(webtile.RenderZooms(), minE, minN, maxE, maxN, workers); err != nil {
+		if err := blocks.Prewarm(webtile.RenderZooms(), minE, minN, maxE, maxN, workers, include); err != nil {
 			logger.Log(logger.LVL_ERROR, fmt.Sprintf("prewarming label blocks: %v", err))
 			logger.Stop()
 
