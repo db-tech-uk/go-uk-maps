@@ -55,7 +55,13 @@ const (
 	// Version names how labels are decided and drawn. Change it whenever
 	// placement or label styles change: stored blocks of another version are
 	// not used.
-	Version = "2"
+	Version = "4"
+
+	// LabelZoom is the one zoom labels are decided at: OS's VectorMap
+	// District raster's scale (2.5 m per pixel), which the label styles are
+	// tuned to. Tiles at any zoom draw them scaled, as the whole map scales,
+	// so every zoom shows the same labels, like that raster scaled to it.
+	LabelZoom = 4.0
 )
 
 // labelLayers are the layers with labels, or with symbols labels keep clear
@@ -114,8 +120,11 @@ func New(db database.StorageEngine) *Service {
 	return s
 }
 
-// Labels returns the labels reaching the box (global pixels at zoom).
+// Labels returns the labels reaching the box (global pixels at zoom), in
+// global pixels at LabelZoom (see makeimage.DrawImageWithLabels).
 func (s *Service) Labels(zoom, minX, minY, maxX, maxY float64) ([]makeimage.StoredLabel, error) {
+	k := LabelZoom / zoom
+	minX, minY, maxX, maxY = minX*k, minY*k, maxX*k, maxY*k
 	box := geos.NewGeomFromBounds(minX, minY, maxX, maxY)
 
 	bx0, bx1 := blockOf(minX-ReachPixels), blockOf(maxX+ReachPixels)
@@ -125,7 +134,7 @@ func (s *Service) Labels(zoom, minX, minY, maxX, maxY float64) ([]makeimage.Stor
 
 	for by := by0; by <= by1; by++ {
 		for bx := bx0; bx <= bx1; bx++ {
-			labels, err := s.Block(Key{Zoom: zoom, BX: bx, BY: by})
+			labels, err := s.Block(Key{Zoom: LabelZoom, BX: bx, BY: by})
 			if err != nil {
 				return nil, err
 			}

@@ -36,10 +36,10 @@ const (
 // margin, and neighbouring tiles disagree.) Copies in neighbouring cells are
 // also kept repeatMinPixels apart, a short rule whose chains stay local.
 const (
-	nameCellPixels       = 250.0 // the same road name
-	pointCellPixels      = 200.0 // the same point label text
-	roadNumberCellPixels = 300.0 // the same road number
-	junctionCellPixels   = 300.0 // the same motorway junction number
+	nameCellPixels       = 250.0  // the same road name
+	pointCellPixels      = 200.0  // the same point label text
+	roadNumberCellPixels = 1600.0 // the same road number
+	junctionCellPixels   = 300.0  // the same motorway junction number
 	repeatMinPixels      = 100.0
 
 	roadNumberSpacingPixels = 70.0 // any two road numbers

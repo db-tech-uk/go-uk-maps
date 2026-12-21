@@ -112,26 +112,11 @@ var CentreLines = map[string]float64{
 	"motorway_dual_carriageway": 0.25,
 }
 
-// MinLineZoom is the zoom below which lines stop getting thinner. Line widths
-// are ground widths (a unit is 10 metres), so without it roads would be under
-// a pixel wide when a pixel covers more than about 10 metres.
-const MinLineZoom = 1.0
-
 // LineScale is what to multiply LineThickness, StrokeWidth, CentreLines and
-// DotRadius by for pixels at zoom.
+// DotRadius by for pixels at zoom: lines and symbols scale with the map, as
+// on OS's VectorMap District raster scaled to the zoom.
 func LineScale(zoom float64) float64 {
-	return max(zoom, MinLineZoom)
-}
-
-// MinLinePixels is the narrowest, in pixels, that thin lines are drawn, so
-// they stay visible when the map is zoomed out. Not water outlines: zoomed out
-// they would outline every river twice and every pond, and the fill is enough.
-var MinLinePixels = map[string]float64{
-	"water_line":   1,
-	"rline_multi":  1,
-	"rline_single": 1,
-	"rline_narrow": 1,
-	"rline_tunnel": 1,
+	return zoom
 }
 
 // LineDashes are dash patterns, dash and gap lengths in multiples of the

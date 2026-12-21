@@ -15,6 +15,7 @@ import (
 
 	"go-uk-maps/api/types"
 	"go-uk-maps/database"
+	"go-uk-maps/labelblocks"
 	"go-uk-maps/layerdata"
 	"go-uk-maps/makeimage"
 )
@@ -131,5 +132,5 @@ func makeTileWithLabels(db database.StorageEngine, r types.TileRequest, labels [
 		return nil, err
 	}
 
-	return makeimage.DrawImageWithLabels(r, layerOrder, layerData, labels)
+	return makeimage.DrawImageWithLabels(r, layerOrder, layerData, labels, labelblocks.LabelZoom)
 }

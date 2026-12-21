@@ -21,23 +21,24 @@ var gctx = geos.NewContext()
 
 // DrawImage draws a tile, placing its labels itself.
 func DrawImage(r apitypes.TileRequest, layerOrder []string, layerData map[string][]layerdata.LayerData) (*image.Image, error) {
-	return drawImage(r, layerOrder, layerData, nil)
+	return drawImage(r, layerOrder, layerData, nil, 0)
 }
 
-// DrawImageWithLabels draws a tile with labels decided beforehand (global
-// pixels, see DecideLabels) instead of placing them itself; those reaching
-// the tile are drawn.
-func DrawImageWithLabels(r apitypes.TileRequest, layerOrder []string, layerData map[string][]layerdata.LayerData, labels []StoredLabel) (*image.Image, error) {
+// DrawImageWithLabels draws a tile with labels decided beforehand at
+// labelZoom (global pixels at that zoom, see DecideLabels), scaled to the
+// tile's zoom, instead of placing them itself; those reaching the tile are
+// drawn.
+func DrawImageWithLabels(r apitypes.TileRequest, layerOrder []string, layerData map[string][]layerdata.LayerData, labels []StoredLabel, labelZoom float64) (*image.Image, error) {
 	if labels == nil {
 		labels = []StoredLabel{}
 	}
 
-	return drawImage(r, layerOrder, layerData, labels)
+	return drawImage(r, layerOrder, layerData, labels, labelZoom)
 }
 
 // drawImage draws a tile: its geometry, then its labels, placed here if
 // stored is nil, else those stored.
-func drawImage(r apitypes.TileRequest, layerOrder []string, layerData map[string][]layerdata.LayerData, stored []StoredLabel) (*image.Image, error) {
+func drawImage(r apitypes.TileRequest, layerOrder []string, layerData map[string][]layerdata.LayerData, stored []StoredLabel, labelZoom float64) (*image.Image, error) {
 	var tileImage image.Image
 
 	logger.Log(
@@ -94,7 +95,7 @@ func drawImage(r apitypes.TileRequest, layerOrder []string, layerData map[string
 		if err := placeLabels(r, gc, layers, featCodeOrder, obstacles, scale); err != nil {
 			return &tileImage, err
 		}
-	} else if err := drawStoredLabels(r, gc, stored); err != nil {
+	} else if err := drawStoredLabels(r, gc, stored, labelZoom); err != nil {
 		return &tileImage, err
 	}
 	tileImage = m

@@ -60,7 +60,7 @@ func prepareGeom(m draw.Image, l *types.ImageLayer, assetsAdded types.AssetsAdde
 	} else {
 		lineScale := types.LineScale(l.Zoom)
 		renderType := a.ShapeType.RenderType
-		thickness := max(a.RenderType.LineThickness*lineScale, types.MinLinePixels[renderType])
+		thickness := a.RenderType.LineThickness * lineScale
 		mg := types.MapGeom{
 			ID:          a.ID,
 			LayerType:   a.LayerType,
