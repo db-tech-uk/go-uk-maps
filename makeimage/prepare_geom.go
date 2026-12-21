@@ -88,7 +88,10 @@ func prepareGeom(m draw.Image, l *types.ImageLayer, assetsAdded types.AssetsAdde
 
 		switch gtype {
 		case geos.TypeIDPoint:
-			l.Geometries.Points[dataType] = append(l.Geometries.Points[dataType], mg)
+			// only dots are drawn as geometry; other points are labels
+			if types.Dots[renderType] {
+				l.Geometries.Points[dataType] = append(l.Geometries.Points[dataType], mg)
+			}
 		case geos.TypeIDLineString, geos.TypeIDLinearRing:
 			l.Geometries.Lines[dataType] = append(l.Geometries.Lines[dataType], mg)
 		case geos.TypeIDPolygon:

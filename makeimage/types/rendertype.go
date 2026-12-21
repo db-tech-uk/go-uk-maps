@@ -37,9 +37,11 @@ var RenderTypes = map[string]RenderType{
 	"rline_narrow": {0.0, 0.325, 5.0},
 	"rline_tunnel": {0.0, 0.45, 5.0},
 
-	"railway_station": {0.1, 1.0, 5.0},
-	"lrt_station":     {0.1, 1.0, 5.0},
-	"lu_station":      {0.1, 1.0, 5.0},
+	// Stations: a dot 17 pixels across at Zoom 4 with a 1.2 pixel outline, as
+	// on OS's raster (DotRadius and LineThickness in units of 4 pixels there).
+	"railway_station": {0.1, 0.3, 2.125},
+	"lrt_station":     {0.1, 0.3, 2.125},
+	"lu_station":      {0.1, 0.3, 2.125},
 
 	// Roads, as wide as on OS's VectorMap District raster (2.5 m a pixel,
 	// Zoom 4, where a unit is 4 pixels): fills of 5 pixels for A and primary
@@ -84,6 +86,23 @@ var RenderTypes = map[string]RenderType{
 	"foreshore": {0.0, 1.0, 5.0},
 
 	"text": {0.0, 0.0, 0.0},
+}
+
+// Dots are the render types of points drawn as a dot (DotRadius, filled and
+// outlined): stations, spot heights and roundabouts. Other points are icons
+// or labels only (a motorway junction's number box, a place name).
+var Dots = map[string]bool{
+	"railway_station":          true,
+	"lrt_station":              true,
+	"lu_station":               true,
+	"height":                   true,
+	"roundabout_primary_road":  true,
+	"roundabout_a_road":        true,
+	"roundabout_b_road":        true,
+	"roundabout_minor_road":    true,
+	"roundabout_local_street":  true,
+	"roundabout_priv_road":     true,
+	"roundabout_pedest_street": true,
 }
 
 // CentreLines are lines drawn down the middle of a road, in units like

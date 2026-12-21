@@ -135,7 +135,7 @@ func decideLabels(gc *draw2dimg.GraphicContext, layers []*types.ImageLayer, feat
 	for _, l := range layers {
 		for _, f := range featCodeOrder {
 			for _, key := range l.Labels.LabelsOrder[f] {
-				add(pointCandidate(gc, l.Labels.Labels[f][key], scale))
+				add(pointCandidate(gc, l.Labels.Labels[f][key]))
 			}
 
 			for _, key := range l.Labels.NumbersOrder[f] {
@@ -143,7 +143,7 @@ func decideLabels(gc *draw2dimg.GraphicContext, layers []*types.ImageLayer, feat
 			}
 
 			for _, key := range l.Labels.PointsOrder[f] {
-				add(pointCandidate(gc, l.Labels.Points[f][key], scale))
+				add(pointCandidate(gc, l.Labels.Points[f][key]))
 			}
 
 			roadNameCandidates(gc, l.Labels.NamesOrder[f], l.Labels.Names[f], scale, add)
@@ -201,7 +201,7 @@ func decideLabels(gc *draw2dimg.GraphicContext, layers []*types.ImageLayer, feat
 
 // pointCandidate is a label centred on a point: a place name, spot height,
 // station, site and so on.
-func pointCandidate(gc *draw2dimg.GraphicContext, l types.MapLabel, scale func(x, y float64) (float64, float64)) labelCandidate {
+func pointCandidate(gc *draw2dimg.GraphicContext, l types.MapLabel) labelCandidate {
 	priority, rank := prioOtherPoint, 0
 
 	switch {
@@ -228,12 +228,11 @@ func pointCandidate(gc *draw2dimg.GraphicContext, l types.MapLabel, scale func(x
 				return nil, nil, false
 			}
 
+			// a station's or spot height's dot is drawn with the map's
+			// geometry, so it shows whether or not its name fits; the name
+			// is beside it (besideDot) and keeps clear of it (dotBoxes)
 			return footprint, func() error {
 				setLabelFont(gc, &l)
-
-				if err := geom.DrawPoint(gc, l.Geometry, l.Radius, l.FillCol, l.Thickness, l.LineCol, scale); err != nil {
-					return err
-				}
 
 				return l.DrawText(gc)
 			}, true

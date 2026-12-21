@@ -56,8 +56,8 @@ func prepareLabel(gc *draw2dimg.GraphicContext, l *types.ImageLayer, a types.Lay
 		LineCol:       a.ShapeType.LineCol,
 		FillCol:       a.ShapeType.FillCol,
 		Zoom:          l.Zoom,
-		Radius:        a.RenderType.DotRadius * l.Zoom,
-		Thickness:     a.RenderType.LineThickness * l.Zoom,
+		Radius:        a.RenderType.DotRadius * types.LineScale(l.Zoom),
+		Thickness:     a.RenderType.LineThickness * types.LineScale(l.Zoom),
 		ShouldSplitFn: types.ShouldSplit,
 	}
 
@@ -90,6 +90,7 @@ func prepareLabel(gc *draw2dimg.GraphicContext, l *types.ImageLayer, a types.Lay
 			if err != nil {
 				return err
 			}
+			besideDot(&ml)
 
 			if dataType == types.CARTOGRAPHIC {
 				if _, exists := l.Labels.Labels[a.FeatCode]; !exists {
@@ -166,4 +167,22 @@ func prepareLabel(gc *draw2dimg.GraphicContext, l *types.ImageLayer, a types.Lay
 	}
 
 	return nil
+}
+
+// besideDot moves the text of a label drawn with a dot (a station, a spot
+// height) beside the dot, as OS writes it: a spot height's to the left, others
+// to the right, a third of the dot's width clear of it. Text centred on the
+// point would cover the dot.
+func besideDot(ml *types.MapLabel) {
+	if ml.Radius <= 0 || ml.Rotation != 0 || ml.Dimensions.Center == nil || ml.Dimensions.Width == nil {
+		return
+	}
+
+	offset := ml.Radius + ml.Thickness/2 + ml.Radius*2/3 + *ml.Dimensions.Width/2
+	if ml.FeatCode == types.FEAT_HEIGHTED_POINT { //nolint:misspell
+		offset = -offset
+	}
+
+	center := *ml.Dimensions.Center
+	ml.SetCenter([]float64{center[0] + offset, center[1]})
 }
