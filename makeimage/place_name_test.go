@@ -294,18 +294,38 @@ func TestDecideLabelsPriority(t *testing.T) {
 		}
 	}
 
-	// in each pair the first (more important) wins, whatever the input order
+	// in each pair the first (more important) wins, whatever the input order:
+	// it is placed where it would be alone, and the other is left out, or
+	// (a place name, moved off its point) placed clear of it
 	pairs := [][2]testLabel{{large, number}, {number, roadName}, {roadName, small}, {small, height}, {large, height}}
 	for _, p := range pairs {
+		want := decided(t, []testLabel{p[0]}, nil, 0)[0]
+
 		for _, input := range [][]testLabel{{p[0], p[1]}, {p[1], p[0]}} {
 			got := decided(t, input, nil, 0)
-			want := decided(t, []testLabel{p[0]}, nil, 0)
 
-			if fmt.Sprint(got) != fmt.Sprint(want) {
-				t.Errorf("%s vs %s: placed %v, want only %s %v", p[0].id, p[1].id, got, p[0].id, want)
+			found := false
+			for _, b := range got {
+				found = found || b == want
+			}
+			if !found {
+				t.Errorf("%s vs %s: placed %v, want %s where it is alone %v", p[0].id, p[1].id, got, p[0].id, want)
+			}
+
+			if len(got) == 2 && boxesOverlap(got[0], got[1]) {
+				t.Errorf("%s vs %s: placed overlapping %v", p[0].id, p[1].id, got)
 			}
 		}
 	}
+}
+
+// boxesOverlap reports whether two boxes formatted by decided overlap.
+func boxesOverlap(a, b string) bool {
+	var a0, a1, a2, a3, b0, b1, b2, b3 float64
+	_, errA := fmt.Sscanf(a, "[%f %f %f %f]", &a0, &a1, &a2, &a3)
+	_, errB := fmt.Sscanf(b, "[%f %f %f %f]", &b0, &b1, &b2, &b3)
+
+	return errA == nil && errB == nil && a0 < b2 && b0 < a2 && a1 < b3 && b1 < a3
 }
 
 func TestDecideLabelsRoadNumberRepeats(t *testing.T) {

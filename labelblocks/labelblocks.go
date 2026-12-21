@@ -55,7 +55,7 @@ const (
 	// Version names how labels are decided and drawn. Change it whenever
 	// placement or label styles change: stored blocks of another version are
 	// not used.
-	Version = "1"
+	Version = "2"
 )
 
 // labelLayers are the layers with labels, or with symbols labels keep clear
