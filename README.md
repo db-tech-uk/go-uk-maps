@@ -61,8 +61,25 @@ outside its source's zooms, a raster folder with no GeoTIFFs, and so on.
 one's `id`, `name`, `role`, `minZoom`, `maxZoom`, `attribution` and `version`.
 Server-side settings such as folders and products are not listed.
 
-So far only the District map is drawn; other sources are listed, and are
-drawn as the work in `openspec/changes/add-switchable-map-sources` lands.
+`GET /tiles/{source}/{z}/{x}/{y}.png` and `@2x.png` serve a source's tiles:
+
+- an unknown source is 404 Not Found;
+- a zoom outside the source's range is 204 No Content, which web maps draw as
+  nothing;
+- overlay tiles have a transparent background, and no grid lines, so they can
+  be stacked over any basemap.
+
+Tiles carry a weak `ETag` and `Cache-Control: no-cache`, so browsers check back
+each time; a request whose `If-None-Match` names the current tag gets 304 Not
+Modified without the tile being drawn. The tag changes with the source's
+`version`, the stored labels' version and the server's drawing version.
+
+`GET /{z}/{x}/{y}.png` serves the `district` source as before, including 404
+for zooms it does not draw.
+
+So far only the District map is drawn; other sources are listed, and answer
+500 until the work in `openspec/changes/add-switchable-map-sources` that
+draws them lands.
 
 ### Labels
 
