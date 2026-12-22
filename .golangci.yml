@@ -111,6 +111,7 @@ linters:
             - github.com/llgcode/draw2d
             - github.com/golang/freetype
             - golang.org/x/image/draw
+            - golang.org/x/image/tiff
 formatters:
   enable:
     - gci

@@ -100,8 +100,8 @@ func TestLoad(t *testing.T) {
 		}
 	}
 
-	if o := defs[1].Offset; o == nil || o.North != 2.5 {
-		t.Errorf("district-raster offset %+v, want 2.5 m north", o)
+	if o := defs[1].Offset; o == nil || o.East != -0.75 || o.North != -2.25 {
+		t.Errorf("district-raster offset %+v, want 0.75 m west and 2.25 m south", o)
 	}
 }
 
