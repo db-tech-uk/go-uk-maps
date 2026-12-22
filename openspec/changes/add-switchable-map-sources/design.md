@@ -187,19 +187,39 @@ behave as before.
 - **Layer names.** Each new product's layers are named `{product}_{layer}`,
   e.g. `boundaryline_county` and `openrivers_watercourse_link`. Each layer has
   the same per-square tables and spatial indexes as District, on all three
-  engines. `layerdata` reads them unchanged.
-- **Splitting GB-wide files into squares.** The importer splits each feature
-  into the 100 km squares its bounding box touches, and writes the whole,
-  unclipped geometry to each square's table. The renderer's existing drop of
-  duplicate ids keeps a feature from being drawn twice. Unclipped geometry
-  keeps lines continuous across square edges.
-- **Cost of duplicates.** A long boundary appears in several tables, at most a
-  few, since the squares are 100 km.
+  engines, so `layerdata` reads them unchanged.
+- **Open Rivers** is stored as District is: each watercourse link's whole
+  geometry in every 10 km sub-square (`GRIDREF`) its bounding box touches,
+  within each 100 km square's table. Links are short, so few are copied, and
+  the renderer's drop of duplicate ids draws each once.
+- **Boundary-Line can't be stored that way.** Its areas are large polygons
+  with detailed edges: storing each whole in every 10 km sub-square its
+  bounding box touches would take about 178 GB for the seven main layers,
+  186 times their 958 MB (Scotland's outline alone spans hundreds of
+  sub-squares). Whole polygons once per 100 km square would take about
+  3.7 GB, but a tile over a large area would fetch and parse its whole
+  polygon, up to 26.6 MB.
+- **Boundary-Line is stored twice** (decided with the user):
+  - **Outlines, clipped:** `boundaryline_{layer}`. Each area's outline, and
+    the high water line, is clipped to each 10 km sub-square it crosses, a
+    row per line piece. A piece's id is the feature's id, its square and
+    sub-square, and its number there (`4523.SD36.0`), so the renderer's
+    drop of duplicate ids keeps every piece. This is what the overlay draws:
+    about the source's size, and a tile fetches only the pieces near it.
+  - **Whole areas:** `boundaryline_{layer}_polygon`, each area once in every
+    100 km square it touches (`GRIDREF` −1), for later uses that need areas,
+    such as finding which ward a point is in.
+- **Clipping lines, not polygons.** Clipping *polygons* to squares would draw
+  false boundary lines along square edges; clipping their *outlines* does
+  not, since a clipped line just ends at the edge and continues in the next
+  square. GEOS's rectangle clip drops a line lying exactly on the
+  rectangle's edge, which a boundary along a grid line would, so each
+  rectangle is enlarged by 1 mm: such a line is kept in the squares on both
+  sides, and drawing it twice is harmless. Stubs under 1 cm left where a
+  line just crosses an edge are dropped.
 - **Rejected: one GB-wide table per layer.** It suits MySQL's spatial index
   but breaks the shared per-square layout the SQLite engine and `layerdata`
   depend on, and would need a second query path.
-- **Rejected: clipping features to squares.** Clipped polygon outlines would
-  draw false boundary lines along square edges.
 - **District stays as it is.** Its layers keep their unprefixed names. A
   `district` product maps to them in code, so no migration is needed.
 
@@ -242,6 +262,9 @@ behave as before.
   District: it picks the GB-wide download in the product's format and checks
   the MD5 the API publishes. Rasters are unpacked into the raster folder the
   tile server's configuration names, and are not loaded into the database.
+- **Kept apart.** The database engines create, clear down and count only
+  the layers of the products named (`types.Active`), so `-cleardown` or an
+  import of one product never touches another's.
 - **Row counts.** `-countsonly` is fixed so it no longer needs shapefiles
   present, and reports totals per product.
 

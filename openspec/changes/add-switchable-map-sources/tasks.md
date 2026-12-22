@@ -131,31 +131,32 @@ for earlier work.
 
 ## 7. Importer products (go-uk-maps-import)
 
-- [ ] 7.1 Add product definitions and the `-products` option, defaulting to
+- [x] 7.1 Add product definitions and the `-products` option, defaulting to
   `district`. District wraps today's path unchanged. Verify that an unknown
   product exits before any change, listing the supported products, and that
   a default District run is unchanged (row counts match 16,389,258 on a
   re-import into a scratch schema, or a test equivalent).
-- [ ] 7.2 Generalise the download step to any product via the OS downloads
+- [x] 7.2 Generalise the download step to any product via the OS downloads
   API: pick the GB-wide download in the product's format, and check the MD5.
   Verify with a test against recorded API responses, including a checksum
   mismatch.
-- [ ] 7.3 Import GB-wide vector files: assign each feature to every 100 km
-  square its bounding box touches, write unclipped geometry to
-  `{product}_{layer}` tables with spatial indexes, and map fields per layer.
-  Verify with a fixture that has a feature crossing SD and SE, so both tables
-  hold it.
-- [ ] 7.4 Add the Boundary-Line definition (the configured layers and their
+- [x] 7.3 Import GB-wide vector files into `{product}_{layer}` tables with
+  spatial indexes, mapping fields per layer, stored per layer as design D6
+  says: whole per 10 km sub-square (Open Rivers), outlines clipped per
+  sub-square, or whole areas once per 100 km square (Boundary-Line). Verify
+  with fixtures crossing SD and SE, so both tables hold them, and with an
+  outline along grid lines, which must not be lost.
+- [x] 7.4 Add the Boundary-Line definition (the configured layers and their
   fields) and the Open Rivers definition (`watercourse_link` with `form`,
   `fictitious` and `name1`). Verify by importing both into a scratch
   database, and that the counts match the source files' feature counts plus
   the duplicates expected across squares.
-- [ ] 7.5 Add the raster products: download and unpack the GeoTIFF sheets
+- [x] 7.5 Add the raster products: download and unpack the GeoTIFF sheets
   into the configured folder, with no database changes. Verify with a test
   and with a real 1:250 000 download.
-- [ ] 7.6 Fix `-countsonly` so it no longer needs shapefiles, and make it
+- [x] 7.6 Fix `-countsonly` so it no longer needs shapefiles, and make it
   report rows per product. Verify by running it with no data folder.
-- [ ] 7.7 Update the importer README for `-products`. Run `go test -race`
+- [x] 7.7 Update the importer README for `-products`. Run `go test -race`
   and lint, and verify 0 issues.
 
 ## 8. Viewer (go-uk-maps-frontend-react, local changes only)
