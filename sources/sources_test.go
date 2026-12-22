@@ -18,9 +18,11 @@ const (
 	quotedOSRaster = `"os-raster"`
 
 	idDistrictRaster = "district-raster"
+	idOSRaster       = "os-raster"
+	idRaster250k     = "raster-250k"
 )
 
-var wantOrder = []string{DefaultID, idDistrictRaster, "raster-250k", "os-raster", "boundaries", "rivers"}
+var wantOrder = []string{DefaultID, idDistrictRaster, idRaster250k, idOSRaster, "boundaries", "rivers"}
 
 func ids(defs []Def) []string {
 	out := make([]string, 0, len(defs))
@@ -81,9 +83,9 @@ func TestLoad(t *testing.T) {
 		version int
 	}{
 		{DefaultID, Basemap, Vector, ZoomRange{12, 17}, 19},
-		{idDistrictRaster, Basemap, Raster, ZoomRange{12, 18}, 1},
-		{"raster-250k", Basemap, Raster, ZoomRange{7, 13}, 1},
-		{"os-raster", Basemap, Blend, ZoomRange{7, 18}, 1}, // the span of its parts
+		{idDistrictRaster, Basemap, Raster, ZoomRange{12, 17}, 1},
+		{idRaster250k, Basemap, Raster, ZoomRange{7, 12}, 1},
+		{idOSRaster, Basemap, Blend, ZoomRange{7, 17}, 1}, // the span of its parts
 		{"boundaries", Overlay, Vector, ZoomRange{12, 17}, 1},
 		{"rivers", Overlay, Vector, ZoomRange{12, 17}, 1},
 	}
@@ -100,8 +102,8 @@ func TestLoad(t *testing.T) {
 		}
 	}
 
-	if o := defs[1].Offset; o == nil || o.East != -0.75 || o.North != -2.25 {
-		t.Errorf("district-raster offset %+v, want 0.75 m west and 2.25 m south", o)
+	if o := defs[1].Offset; o == nil || o.East != -1.25 || o.North != -2.25 {
+		t.Errorf("district-raster offset %+v, want 1.25 m west and 2.25 m south", o)
 	}
 }
 

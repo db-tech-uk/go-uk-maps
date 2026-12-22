@@ -8,8 +8,14 @@ import (
 	"go-uk-maps/webtile"
 )
 
-// ErrUnknownSource is returned for a source id that is not configured.
-var ErrUnknownSource = errors.New("unknown map source")
+var (
+	// ErrUnknownSource is returned for a source id that is not configured.
+	ErrUnknownSource = errors.New("unknown map source")
+
+	// ErrZoomNotServed is returned for a blend's tile at a zoom none of its
+	// parts serves.
+	ErrZoomNotServed = errors.New("zoom not served")
+)
 
 // DrawFunc draws one Web Mercator tile of a source.
 type DrawFunc func(t webtile.Tile) (*image.RGBA, error)
@@ -25,8 +31,8 @@ type Registry struct {
 	draw  []DrawFunc
 }
 
-// NewRegistry builds each source with build. The sources must have been
-// checked, as Parse and Default's are.
+// NewRegistry builds each source with build, except blends, which draw with
+// their parts. The sources must have been checked, as Parse and Default's are.
 func NewRegistry(defs []Def, build Builder) (*Registry, error) {
 	r := &Registry{
 		defs:  defs,
@@ -35,12 +41,17 @@ func NewRegistry(defs []Def, build Builder) (*Registry, error) {
 	}
 
 	for i, d := range defs {
+		r.index[d.ID] = i
+
+		if d.Kind == Blend {
+			continue
+		}
+
 		fn, err := build(d)
 		if err != nil {
 			return nil, fmt.Errorf("source %q: %w", d.ID, err)
 		}
 
-		r.index[d.ID] = i
 		r.draw[i] = fn
 	}
 
@@ -57,11 +68,45 @@ func (r *Registry) Def(id string) (Def, bool) {
 	return r.defs[i], true
 }
 
-// Draw draws tile t of source id.
+// Resolve is the source that serves source id's tiles at zoom z: the source
+// itself, or for a blend the part given that zoom. It is false for an unknown
+// source and for a zoom the source does not serve, such as a gap between a
+// blend's parts.
+func (r *Registry) Resolve(id string, z int) (Def, bool) {
+	i, ok := r.index[id]
+	if !ok {
+		return Def{}, false
+	}
+
+	d := r.defs[i]
+	if d.Kind != Blend {
+		return d, d.Zoom != nil && d.Zoom.Has(z)
+	}
+
+	for _, p := range d.Parts {
+		if p.Zoom.Has(z) {
+			return r.defs[r.index[p.Source]], true
+		}
+	}
+
+	return Def{}, false
+}
+
+// Draw draws tile t of source id. A blend's tile is its part's tile for that
+// zoom.
 func (r *Registry) Draw(id string, t webtile.Tile) (*image.RGBA, error) {
 	i, ok := r.index[id]
 	if !ok {
 		return nil, fmt.Errorf("%w: %q", ErrUnknownSource, id)
+	}
+
+	if r.defs[i].Kind == Blend {
+		part, ok := r.Resolve(id, t.Z)
+		if !ok {
+			return nil, fmt.Errorf("%w: %q at zoom %d", ErrZoomNotServed, id, t.Z)
+		}
+
+		i = r.index[part.ID]
 	}
 
 	return r.draw[i](t)

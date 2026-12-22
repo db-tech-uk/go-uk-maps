@@ -80,14 +80,14 @@ behave as before.
    "kind": "vector", "product": "district", "zoom": [12, 17], "version": 19,
    "attribution": "Contains OS data © Crown copyright and database right 2026"},
   {"id": "district-raster", "name": "OS District raster", "role": "basemap",
-   "kind": "raster", "folder": "/data/rasters/district", "zoom": [12, 18],
-   "offset": {"north": 2.5}, "version": 1, "attribution": "…"},
+   "kind": "raster", "folder": "/data/rasters/district", "zoom": [12, 17],
+   "offset": {"east": -1.25, "north": -2.25}, "version": 1, "attribution": "…"},
   {"id": "raster-250k", "name": "OS 1:250 000", "role": "basemap",
-   "kind": "raster", "folder": "/data/rasters/250k", "zoom": [7, 13],
+   "kind": "raster", "folder": "/data/rasters/250k", "zoom": [7, 12],
    "version": 1, "attribution": "…"},
   {"id": "os-raster", "name": "OS raster", "role": "basemap", "kind": "blend",
    "parts": [{"source": "raster-250k", "zoom": [7, 12]},
-             {"source": "district-raster", "zoom": [13, 18]}],
+             {"source": "district-raster", "zoom": [13, 17]}],
    "version": 1},
   {"id": "boundaries", "name": "Boundaries", "role": "overlay",
    "kind": "vector", "product": "boundaryline", "zoom": [12, 17],
@@ -272,9 +272,11 @@ behave as before.
   tile needs several sheets and their overviews (1.6 s measured for a cold
   zoom 12 District raster tile). → Shared decodes,
   and the cache keeps recently used sheets. Prewarming is possible later.
-- **District raster offset.** [Risk] The 2.5 m offset was measured in one
-  area, Rochdale, and may differ elsewhere. → It is set per source, and the
-  task list checks it in several areas before release.
+- **District raster offset.** [Risk] The raster's error varies across Great
+  Britain: north is a steady 2.2 m, but east ranges from about 0.7 m (SD) to
+  1.5 m (NT), so one offset cannot be exact everywhere. → East −1.25 m, north
+  −2.25 m leaves at most 0.7 m (one zoom 17 tile pixel) in SD, SX and NT
+  (task 4.4). The offset is set per source if a better figure is found.
 - **Overlay detail at low zooms.** [Risk] Overlays drawn from full-detail
   geometry are slow when zoomed out, e.g. every ward in view. → Per-layer zoom
   ranges, and the existing simplification by metres per pixel in `layerdata`.

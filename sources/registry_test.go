@@ -3,6 +3,7 @@ package sources
 import (
 	"errors"
 	"image"
+	"strings"
 	"testing"
 
 	"go-uk-maps/webtile"
@@ -78,4 +79,118 @@ func TestCatalogue(t *testing.T) {
 	if len(got) != 1 || got[0] != want {
 		t.Fatalf("Catalogue %+v, want [%+v]", got, want)
 	}
+}
+
+// gapBlend is a blend of two rasters that serves no part at zooms 11 and 12.
+const gapBlend = `[
+	{"id": "raster-250k", "name": "250k", "role": "basemap", "kind": "raster",
+	 "folder": "/r", "zoom": [7, 13], "version": 3, "attribution": "OS"},
+	{"id": "district-raster", "name": "District raster", "role": "basemap", "kind": "raster",
+	 "folder": "/d", "zoom": [12, 18], "version": 5, "attribution": "OS"},
+	{"id": "os-raster", "name": "OS raster", "role": "basemap", "kind": "blend", "version": 1,
+	 "parts": [{"source": "raster-250k", "zoom": [7, 10]}, {"source": "district-raster", "zoom": [13, 18]}]}
+]`
+
+func gapRegistry(t *testing.T) *Registry {
+	t.Helper()
+
+	defs, err := Parse(strings.NewReader(gapBlend))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	built := map[string]bool{}
+
+	r, err := NewRegistry(defs, func(d Def) (DrawFunc, error) {
+		built[d.ID] = true
+
+		return stubBuilder(d)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if built[idOSRaster] || !built[idRaster250k] || !built["district-raster"] {
+		t.Fatalf("built %v: want the rasters but not the blend, which draws with them", built)
+	}
+
+	return r
+}
+
+func TestResolve(t *testing.T) {
+	r := gapRegistry(t)
+
+	tests := []struct {
+		id   string
+		z    int
+		want string // "" for not served
+	}{
+		{idOSRaster, 7, idRaster250k},
+		{idOSRaster, 10, idRaster250k},
+		{idOSRaster, 11, ""}, // the gap
+		{idOSRaster, 12, ""}, // the gap, though district-raster serves 12 on its own
+		{idOSRaster, 13, "district-raster"},
+		{idOSRaster, 18, "district-raster"},
+		{idOSRaster, 6, ""},
+		{idOSRaster, 19, ""},
+		{idRaster250k, 13, idRaster250k},
+		{idRaster250k, 14, ""},
+		{"nope", 10, ""},
+	}
+
+	for _, tt := range tests {
+		d, ok := r.Resolve(tt.id, tt.z)
+
+		got := ""
+		if ok {
+			got = d.ID
+		}
+
+		if got != tt.want {
+			t.Errorf("Resolve(%s, %d) = %q, want %q", tt.id, tt.z, got, tt.want)
+		}
+	}
+}
+
+func TestDrawBlend(t *testing.T) {
+	r := gapRegistry(t)
+
+	// the stub draws each source as wide as its version: raster-250k 3,
+	// district-raster 5
+	for z, want := range map[int]int{8: 3, 15: 5} {
+		img, err := r.Draw(idOSRaster, webtile.Tile{Z: z, Scale: 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got := img.Bounds().Dx(); got != want {
+			t.Errorf("zoom %d drawn by the source of version %d, want %d", z, got, want)
+		}
+	}
+
+	if _, err := r.Draw(idOSRaster, webtile.Tile{Z: 11, Scale: 1}); !errors.Is(err, ErrZoomNotServed) {
+		t.Errorf("drawing the gap: %v, want ErrZoomNotServed", err)
+	}
+}
+
+// A blend's catalogue entry spans its parts' zooms, gaps included: viewers
+// limit zooming to it, and the server answers 204 in the gaps.
+func TestCatalogueBlendSpan(t *testing.T) {
+	for _, e := range gapRegistry(t).Catalogue() {
+		if e.ID != idOSRaster {
+			continue
+		}
+
+		if e.MinZoom != 7 || e.MaxZoom != 18 {
+			t.Errorf("os-raster zooms %d to %d, want 7 to 18, its parts' span", e.MinZoom, e.MaxZoom)
+		}
+
+		if e.Attribution != "OS" {
+			t.Errorf("os-raster attribution %q, want its parts' %q", e.Attribution, "OS")
+		}
+
+		return
+	}
+
+	t.Fatal("os-raster is not in the catalogue")
 }

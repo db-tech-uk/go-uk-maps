@@ -50,7 +50,7 @@ The file is a list in menu order; each source has:
 | `attribution` | The credit shown with the source. A blend without one credits its parts. |
 | `product` | Vector only: `district`, `boundaryline` or `openrivers`. |
 | `folder` | Raster only: the folder of GeoTIFF sheets, searched recursively. |
-| `offset` | Raster only, optional: `{"east": m, "north": m}` moving every sheet, to correct a product drawn out of position. The District raster is drawn about one pixel north of its data; `{"east": -0.75, "north": -2.25}` lines it up with the District map. |
+| `offset` | Raster only, optional: `{"east": m, "north": m}` moving every sheet, to correct a product drawn out of position. The District raster is drawn about one pixel north of its data; `{"east": -1.25, "north": -2.25}` lines it up with the District map, within 0.7 m in the areas measured. |
 | `parts` | Blend only: `[{"source": id, "zoom": [min, max]}, …]`, basemaps that are not blends, with zooms that don't overlap. |
 
 The server checks the file at startup and exits, naming each problem, if a
@@ -87,7 +87,13 @@ halved overviews when zoomed out; where there is no sheet, the tile is
 transparent. Decoded sheets are kept in memory, up to `-raster-cache-mb`
 (default 1024) for all raster sources together.
 
-So far District and raster sources are drawn; blends and the other vector
+A blend's tile is its part's tile for that zoom, byte for byte, so the
+blend and its parts share the browser's cache; its ETag names both the blend's
+and the part's versions. Zooms in a gap between its parts answer 204. The
+example's `os-raster` blend shows the 1:250 000 raster at zooms 7 to 12 and
+the District raster at 13 to 17.
+
+So far District, raster and blend sources are drawn; the other vector
 products are listed, and answer 500 until the work in
 `openspec/changes/add-switchable-map-sources` that draws them lands.
 

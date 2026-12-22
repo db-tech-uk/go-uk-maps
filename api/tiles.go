@@ -12,7 +12,7 @@ import (
 )
 
 // errZoomNotServed is wrapped by an error for a zoom a source does not serve.
-var errZoomNotServed = errors.New("zoom not served")
+var errZoomNotServed = sources.ErrZoomNotServed
 
 // sourceTileHandler serves a source's Web Mercator tile,
 // /tiles/{source}/{z}/{x}/{y}.png or @2x.png. A zoom the source does not
@@ -32,12 +32,14 @@ func sourceTileHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !def.Zoom.Has(tile.Z) {
+	// the source that draws this zoom: a blend's part, or the source itself
+	served, ok := registry.Resolve(id, tile.Z)
+	if !ok {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 
-	serveTile(w, r, def, tile)
+	serveTile(w, r, def, served, tile)
 }
 
 // renderVersion names how this server draws tiles. Change it whenever a
@@ -46,12 +48,18 @@ func sourceTileHandler(w http.ResponseWriter, r *http.Request) {
 // version, and label changes by labelblocks.Version.)
 const renderVersion = "1"
 
-// tileETag names a tile as drawn now: it changes when the server's drawing,
-// the stored labels' decisions or the source's version change. It is weak,
+// tileETag names a tile of source asked as drawn now by source served, a
+// blend's part or asked itself: it changes when the server's drawing, the
+// stored labels' decisions or either source's version change. It is weak,
 // since the same tile is not promised to be byte for byte the same.
-func tileETag(def sources.Def, tile webtile.Tile) string {
-	return fmt.Sprintf(`W/"%s.%s.%s.%d.%d.%d.%d.%d"`,
-		renderVersion, labelblocks.Version, def.ID, def.Version, tile.Z, tile.X, tile.Y, tile.Scale)
+func tileETag(asked, served sources.Def, tile webtile.Tile) string {
+	via := ""
+	if asked.ID != served.ID {
+		via = fmt.Sprintf("%s.%d/", asked.ID, asked.Version)
+	}
+
+	return fmt.Sprintf(`W/"%s.%s.%s%s.%d.%d.%d.%d.%d"`,
+		renderVersion, labelblocks.Version, via, served.ID, served.Version, tile.Z, tile.X, tile.Y, tile.Scale)
 }
 
 // etagMatches says whether an If-None-Match header names etag, comparing
@@ -69,10 +77,10 @@ func etagMatches(header, etag string) bool {
 	return false
 }
 
-// serveTile writes a tile of a source, drawing it only when the client does
-// not already hold it.
-func serveTile(w http.ResponseWriter, r *http.Request, def sources.Def, tile webtile.Tile) {
-	etag := tileETag(def, tile)
+// serveTile writes a tile of source asked, drawn by source served, drawing it
+// only when the client does not already hold it.
+func serveTile(w http.ResponseWriter, r *http.Request, asked, served sources.Def, tile webtile.Tile) {
+	etag := tileETag(asked, served, tile)
 
 	// browsers check back each time, cheaply: an unchanged tile is not drawn
 	w.Header().Set("ETag", etag)
@@ -83,7 +91,7 @@ func serveTile(w http.ResponseWriter, r *http.Request, def sources.Def, tile web
 		return
 	}
 
-	img, err := registry.Draw(def.ID, tile)
+	img, err := registry.Draw(served.ID, tile)
 	if err != nil {
 		// an error must not be revalidated as if it were the tile
 		w.Header().Del("ETag")
