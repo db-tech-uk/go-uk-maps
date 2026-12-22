@@ -8,11 +8,11 @@ for earlier work.
 
 ## 1. Source registry and catalogue (go-uk-maps)
 
-- [ ] 1.1 Add a `sources` package with the source definition (id, name, role,
+- [x] 1.1 Add a `sources` package with the source definition (id, name, role,
   kind, zoom range, attribution, version, plus kind-specific settings) and a
   JSON loader for the `-sources` file. Verify with table tests that a valid
   six-source file loads in order.
-- [ ] 1.2 Add startup validation:
+- [x] 1.2 Add startup validation:
   - unique ids, matching `^[a-z][a-z0-9-]*$`;
   - blends refer only to known basemaps, with ranges that don't overlap and
     that their parts support;
@@ -20,14 +20,14 @@ for earlier work.
 
   Verify with a failing-config test for each rule, each asserting that the
   error message names the offending source.
-- [ ] 1.3 Define the source interface (draw a `webtile.Tile` to an image).
+- [x] 1.3 Define the source interface (draw a `webtile.Tile` to an image).
   Wrap today's District drawing (`makeTileWithLabels` with `labelblocks`) as
   the `district` vector basemap. When `-sources` is not given, build a
   registry holding only `district`. Verify the existing tests still pass.
-- [ ] 1.4 Add `GET /sources`, returning the public fields only. Verify with an
+- [x] 1.4 Add `GET /sources`, returning the public fields only. Verify with an
   `httptest` test: JSON content type, every field present, configuration
   order, and no folder or database names.
-- [ ] 1.5 Document `-sources` and the configuration format, with the
+- [x] 1.5 Document `-sources` and the configuration format, with the
   six-source example, in README.md. Add the example as
   `resources/sources.example.json`. Verify a test loads that file.
 
