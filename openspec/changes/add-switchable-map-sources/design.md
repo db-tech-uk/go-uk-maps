@@ -225,27 +225,36 @@ behave as before.
 
 ### D7. Vector overlays: drawing
 
-- **What is reused.** Overlays reuse the vector drawing path: `webtile.Plan`,
-  `layerdata` and `makeimage`'s geometry drawing. They start from a
-  transparent image, skip the background, labels and `labelblocks`, and use
-  a style table per product.
-- **Style table entries.** Each entry is keyed by layer, and attribute where
-  needed. It gives:
-  - colour and dash pattern;
-  - width by zoom;
-  - draw order;
-  - zoom range;
-  - whether polygons draw outline only.
-- **Boundary-Line.** Polygons are drawn as outlines only, in opaque colours. A
-  translucent colour would darken edges that neighbouring areas share, since
-  those are drawn twice. Higher-level layers are drawn later, wider and on
-  top. The layer set and the zoom each appears from are configured, e.g.
-  wards from zoom 12 and parishes from zoom 13.
-- **Open Rivers.** Watercourse links are drawn blue, with width by zoom and
-  wider for `form` = tidal river. Links with `fictitious` set are skipped.
-  Hydro nodes are not drawn.
-- **Edges.** Tile-edge continuity comes from the plan's existing padding and
-  its whole-pixel alignment, as for District.
+- **A renderer of its own.** The District path is built around District's
+  feature codes: what it fetches, how it sorts and how it styles. Overlay
+  layers have none, so the `overlay` package draws them, reusing
+  `webtile.Plan` (alignment and reprojection), `layerdata`'s per-square
+  spatial queries (`GetOverlayLayer`, with no FEATCODE ordering) and draw2d.
+  It starts from a transparent image and draws no background, grid or labels.
+- **Style table.** Each product has a style per layer: colour, dash pattern,
+  width at zoom 12 (growing 15% a zoom in, within limits), draw order, zoom
+  range, and whether the layer is drawn by default. A source's `layers`
+  setting lists the layers to draw; an unknown layer stops startup.
+- **Boundary-Line** draws the importer's clipped outlines (D6), in opaque
+  colours: purples, darker and wider for higher boundaries, constituencies in
+  red. By default: country from zoom 7, county 8, district 9, Westminster
+  constituency 9, ward 12, parish 13; the other 12 layers can be listed.
+- **Shared lines show the higher boundary alone,** as on OS maps. Layers are
+  drawn highest first, each into an image of its own, and put beneath what
+  is drawn, except where a higher layer's line lies (drawn solid, so dash gaps
+  count): a district boundary that is also a ward boundary shows the
+  district's dashes, with no ward dashes in its gaps.
+- **Open Rivers.** Watercourse links are drawn in the basemap's water blue,
+  width by zoom, tidal rivers 1.6 times and canals 1.2 times as wide. Links
+  marked fictitious are skipped, and so are links through lakes: in the data
+  no link is marked fictitious (all 193,722 are `false`); the 24,265 through
+  lakes are marked `form` lake instead. Hydro nodes are not drawn.
+- **Zooms.** Overlays are not limited to the District renderer's zooms 12 to
+  17: each layer has its own range, and the source's range bounds them all.
+- **Edges.** Tile-edge continuity comes from the plan's padding and its
+  whole-pixel alignment, as for District, and features are fetched 8 pixels
+  beyond the tile. Dashes start at each stored piece's own start, so they
+  match in neighbouring tiles.
 
 ### D8. Importer: products
 

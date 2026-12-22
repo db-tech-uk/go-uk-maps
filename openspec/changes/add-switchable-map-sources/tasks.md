@@ -100,24 +100,24 @@ for earlier work.
 
 ## 5. Vector overlays (go-uk-maps)
 
-- [ ] 5.1 Make the vector drawing path support overlays: a transparent start,
+- [x] 5.1 Make the vector drawing path support overlays: a transparent start,
   no background, no labels or label blocks, and a per-product style table
   (colour, dash, width by zoom, order, zoom range, outline-only). Verify that
   District output is unchanged, with the byte-identical tile test from 2.2.
-- [ ] 5.2 Support `{product}_{layer}` layer names in `layerdata` for the
+- [x] 5.2 Support `{product}_{layer}` layer names in `layerdata` for the
   `boundaryline` and `openrivers` products, on MySQL, PostgreSQL and SQLite.
   Verify with `getrecords` tests on each engine against fixture tables.
-- [ ] 5.3 Add the Boundary-Line style table:
+- [x] 5.3 Add the Boundary-Line style table:
   - outlines only, in opaque colours;
   - higher layers wider and on top;
   - configured layers only, each with its zoom range.
 
   Verify with rendering tests: a shared district and ward edge shows the
   district style, and wards are absent at zoom 9.
-- [ ] 5.4 Add the Open Rivers style table: blue, width growing with zoom,
+- [x] 5.4 Add the Open Rivers style table: blue, width growing with zoom,
   tidal wider, fictitious links skipped. Verify with rendering tests for
   width at zooms 10 and 15 and for a fictitious link.
-- [ ] 5.5 Check that overlay lines continue across tile edges. Verify with a
+- [x] 5.5 Check that overlay lines continue across tile edges. Verify with a
   test comparing edge pixels of neighbouring overlay tiles for a boundary
   crossing four tiles.
 

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/db-tech-uk/go-logger/logger"
 	"github.com/jmoiron/sqlx"
@@ -48,6 +50,26 @@ func (e *SQLite) Connect() error {
 		e.dbs[layerType] = db
 	}
 
+	// other products' layers, such as boundaryline_county.db, as imported
+	others, err := filepath.Glob(filepath.Join(e.config.StorageFolder, "*.db"))
+	if err != nil {
+		return err
+	}
+
+	for _, path := range others {
+		layer := strings.TrimSuffix(filepath.Base(path), ".db")
+		if _, open := e.dbs[layer]; open {
+			continue
+		}
+
+		db, err := sqlx.Connect("sqlite3_with_spatialite", path)
+		if err != nil {
+			return fmt.Errorf("opening %v: %w", path, err)
+		}
+
+		e.dbs[layer] = db
+	}
+
 	logger.Log(
 		logger.LVL_DEBUG,
 		"Connected\n",
@@ -57,12 +79,12 @@ func (e *SQLite) Connect() error {
 }
 
 func (e SQLite) Stop() {
-	for _, layerType := range LayerTypes {
+	for layerType, db := range e.dbs {
 		// Delete the driver conn
 		delete(driverConns, layerType)
 
 		// Close the database
-		e.dbs[layerType].Close()
+		db.Close()
 	}
 }
 

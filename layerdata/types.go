@@ -77,4 +77,8 @@ type LayerData struct {
 	JUNCTNUM   sql.NullString `db:"junctnum"`
 	DRAWLEVEL  sql.NullString `db:"drawlevel"`
 	OVERRIDE   sql.NullString `db:"override"`
+
+	// Open Rivers' watercourse links (see GetOverlayLayer)
+	FORM       sql.NullString `db:"form"`
+	FICTITIOUS sql.NullString `db:"fictitious"`
 }

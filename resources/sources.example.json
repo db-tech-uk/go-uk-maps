@@ -47,7 +47,8 @@
     "role": "overlay",
     "kind": "vector",
     "product": "boundaryline",
-    "zoom": [12, 17],
+    "layers": ["country", "county", "district_borough_unitary", "westminster_const", "district_borough_unitary_ward", "parish"],
+    "zoom": [7, 17],
     "version": 1,
     "attribution": "Contains OS data © Crown copyright and database right 2026"
   },
@@ -57,7 +58,7 @@
     "role": "overlay",
     "kind": "vector",
     "product": "openrivers",
-    "zoom": [12, 17],
+    "zoom": [9, 17],
     "version": 1,
     "attribution": "Contains OS data © Crown copyright and database right 2026"
   }

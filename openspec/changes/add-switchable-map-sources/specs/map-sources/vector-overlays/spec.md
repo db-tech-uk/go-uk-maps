@@ -49,8 +49,8 @@ SHALL grow with zoom, and tidal rivers SHALL be drawn wider than inland ones.
 - **THEN** its line at zoom 15 is wider in tile pixels than at zoom 10
 
 #### Scenario: Notional links hidden
-- **WHEN** a watercourse link is marked as fictitious, such as a line through a
-  lake
+- **WHEN** a watercourse link is marked as fictitious, or runs through a lake
+  (Open Rivers' `form` lake)
 - **THEN** it is not drawn
 
 ### Requirement: Features crossing tile edges join up
