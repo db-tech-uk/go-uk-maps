@@ -57,6 +57,9 @@ func main() {
 	flag.BoolVar(&labelsClear, "labels-clear", false, "forget all stored label blocks (after importing the map data again), then exit")
 
 	var sourcesFile string
+
+	rasterCacheMB := 1024
+	flag.IntVar(&rasterCacheMB, "raster-cache-mb", rasterCacheMB, "the memory, in MB, raster sources may keep decoded sheets in")
 	flag.StringVar(&sourcesFile, "sources", "", "a JSON file listing the map sources to serve (see resources/sources.example.json); without it, the District map alone")
 
 	flag.Parse()
@@ -110,6 +113,8 @@ func main() {
 
 	// Start our api
 	api.HttpPort = httpport
+	api.RasterCacheBytes = int64(rasterCacheMB) << 20
+
 	if err := api.Start(db, defs); err != nil {
 		logger.Log(logger.LVL_ERROR, fmt.Sprintf("starting the api: %v", err))
 		logger.Stop()

@@ -56,19 +56,19 @@ for earlier work.
 
 ## 3. Raster sources (go-uk-maps)
 
-- [ ] 3.1 Add `golang.org/x/image/tiff` and a GeoTIFF tag reader: pixel scale,
+- [x] 3.1 Add `golang.org/x/image/tiff` and a GeoTIFF tag reader: pixel scale,
   tie point and EPSG code from the GeoKey directory. Verify it against
   `resources/OSData/Tiff/SD91.tif` and a 1:250 000 sheet, checking origin,
   2.5 m and 25 m pixel sizes, and EPSG 27700. Verify that a sheet in another
   coordinate system is reported and skipped.
-- [ ] 3.2 Build the sheet index at startup from tags only. Verify that
+- [x] 3.2 Build the sheet index at startup from tags only. Verify that
   indexing all District raster sheets takes under 10 s, and that a point
   lookup returns the right sheet at sheet corners.
-- [ ] 3.3 Add the decoded-sheet cache: LRU with a memory limit, shared decodes
+- [x] 3.3 Add the decoded-sheet cache: LRU with a memory limit, shared decodes
   for concurrent requests, and lazily built 2×2 overviews. Verify with tests
   for eviction order, a single decode under 8 concurrent requests (race
   detector on), and overview pixel averages.
-- [ ] 3.4 Draw raster tiles at any zoom in the source's range, not limited
+- [x] 3.4 Draw raster tiles at any zoom in the source's range, not limited
   to the District renderer's 12 to 17:
   - expose the plan's per-pixel easting and northing;
   - apply the offset;
@@ -79,7 +79,7 @@ for earlier work.
   Verify with a tile across four sheet corners (no seam), a part-sea tile
   (transparent where there's no sheet), and a zoom-17 tile (no blocky
   repeated pixels).
-- [ ] 3.5 Check the alignment of the raster against the District vector
+- [x] 3.5 Check the alignment of the raster against the District vector
   tiles. Verify that a road junction is within 2 tile pixels in both, using a
   test or a documented comparison image, with the offset configured.
 

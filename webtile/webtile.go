@@ -214,11 +214,13 @@ func (p Plan) Centre() (float64, float64) {
 		p.North - float64(p.Height)*p.MetresPerPixel/2
 }
 
-// sourcePoint is where, in source image pixels, the tile pixel (px, py) is.
-func (p Plan) sourcePoint(px, py float64) (float64, float64) {
+// Ground is where on the ground the tile pixel position (px, py) is, in
+// National Grid eastings and northings. Pixel (i, j)'s centre is at (i+0.5,
+// j+0.5).
+func (p Plan) Ground(px, py float64) (float64, float64) {
 	gx, gy := px/gridStep, py/gridStep
 	last := len(p.east) - 2
-	i, j := min(int(gx), last), min(int(gy), last)
+	i, j := min(max(int(gx), 0), last), min(max(int(gy), 0), last)
 	fx, fy := gx-float64(i), gy-float64(j)
 
 	lerp := func(g [][]float64) float64 {
@@ -228,8 +230,14 @@ func (p Plan) sourcePoint(px, py float64) (float64, float64) {
 		return top*(1-fy) + bottom*fy
 	}
 
-	return (lerp(p.east) - p.West) / p.MetresPerPixel,
-		(p.North - lerp(p.north)) / p.MetresPerPixel
+	return lerp(p.east), lerp(p.north)
+}
+
+// sourcePoint is where, in source image pixels, the tile pixel (px, py) is.
+func (p Plan) sourcePoint(px, py float64) (float64, float64) {
+	e, n := p.Ground(px, py)
+
+	return (e - p.West) / p.MetresPerPixel, (p.North - n) / p.MetresPerPixel
 }
 
 // Resample makes the tile from the source image, which must be Width by Height

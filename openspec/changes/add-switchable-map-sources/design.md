@@ -154,8 +154,13 @@ behave as before.
   levels, each pixel the average of 2×2 pixels of the level above. This
   avoids shimmering where a zoomed-out tile covers many raster pixels per tile
   pixel, as with 1:250 000 at zoom 7, about 30 raster pixels per tile pixel.
-- **Decoding and caching.** `golang.org/x/image/tiff` decodes the sheets; it
-  supports palette and LZW. Decoded sheets are kept in a cache with a
+- **Decoding and caching.** The sheets are decoded a strip at a time, using
+  `golang.org/x/image/tiff/lzw` for TIFF's LZW, reading each strip only as far
+  as its rows. `golang.org/x/image/tiff`'s own decoder reads each strip to its
+  end, and rejects 6 of the 86 District raster sheets for square SD: their
+  strips end without LZW's end code, or with bytes after it, which libtiff
+  accepts. Layouts other than OS's (8-bit palette or RGB, in strips) are left
+  to `golang.org/x/image/tiff`. Decoded sheets are kept in a cache with a
   configured memory limit (default 1 GB), evicting the least recently used
   sheet first. A 4000×4000 palette sheet is 16 MB, plus about 5 MB of
   overviews. Concurrent requests for the same sheet share one decode.
@@ -263,7 +268,9 @@ behave as before.
   sheets, and memory grows. → The sheet cache has a fixed limit with LRU
   eviction, and is sized in the configuration.
 - **Raster speed.** [Risk] The first tile from a newly decoded sheet is slow,
-  since decoding a 4000×4000 LZW sheet takes about 100 ms. → Shared decodes,
+  since decoding a 4000×4000 LZW sheet takes about 225 ms, and a zoomed-out
+  tile needs several sheets and their overviews (1.6 s measured for a cold
+  zoom 12 District raster tile). → Shared decodes,
   and the cache keeps recently used sheets. Prewarming is possible later.
 - **District raster offset.** [Risk] The 2.5 m offset was measured in one
   area, Rochdale, and may differ elsewhere. → It is set per source, and the

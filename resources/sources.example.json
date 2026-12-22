@@ -16,7 +16,7 @@
     "kind": "raster",
     "folder": "/data/rasters/district",
     "zoom": [12, 18],
-    "offset": {"east": 0, "north": 2.5},
+    "offset": {"east": -0.75, "north": -2.25},
     "version": 1,
     "attribution": "Contains OS data © Crown copyright and database right 2026"
   },

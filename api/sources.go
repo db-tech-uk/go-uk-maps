@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"image"
 	"net/http"
+	"time"
 
 	"github.com/db-tech-uk/go-logger/logger"
 
+	"go-uk-maps/raster"
 	"go-uk-maps/sources"
 	"go-uk-maps/webtile"
 )
@@ -17,11 +19,21 @@ import (
 // cannot draw yet.
 var errNotDrawable = errors.New("this server cannot draw the source yet")
 
-// buildSource makes a source's drawing function. Only the District map is
-// drawn so far; other sources are listed but cannot be drawn.
+// RasterCacheBytes is the memory raster sources may keep decoded sheets in,
+// together.
+var RasterCacheBytes int64 = 1 << 30
+
+// rasterCache holds the raster sources' decoded sheets.
+var rasterCache *raster.Cache
+
+// buildSource makes a source's drawing function. District and raster sources
+// are drawn so far; others are listed but cannot be drawn.
 func buildSource(d sources.Def) (sources.DrawFunc, error) {
-	if d.Kind == sources.Vector && d.Product == sources.ProductDistrict {
+	switch {
+	case d.Kind == sources.Vector && d.Product == sources.ProductDistrict:
 		return drawDistrict, nil
+	case d.Kind == sources.Raster:
+		return buildRaster(d)
 	}
 
 	what := string(d.Kind)
@@ -34,6 +46,33 @@ func buildSource(d sources.Def) (sources.DrawFunc, error) {
 	return func(webtile.Tile) (*image.RGBA, error) {
 		return nil, fmt.Errorf("%w: %q", errNotDrawable, d.ID)
 	}, nil
+}
+
+// buildRaster indexes a raster source's sheets, reporting any it cannot use.
+func buildRaster(d sources.Def) (sources.DrawFunc, error) {
+	if rasterCache == nil {
+		rasterCache = raster.NewCache(RasterCacheBytes)
+	}
+
+	start := time.Now()
+
+	idx, skipped, err := raster.BuildIndex(d.Folder)
+	for _, e := range skipped {
+		logger.Log(logger.LVL_WARN, fmt.Sprintf("map source %q: sheet not used: %v", d.ID, e))
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	logger.Log(logger.LVL_APP, fmt.Sprintf("map source %q: %d sheets of %g m pixels indexed in %v", d.ID, idx.Sheets(), idx.PixelSize(), time.Since(start).Round(time.Millisecond)))
+
+	var east, north float64
+	if d.Offset != nil {
+		east, north = d.Offset.East, d.Offset.North
+	}
+
+	return raster.NewSource(idx, rasterCache, east, north).Draw, nil
 }
 
 // sourcesHandler lists the map sources, GET /sources: for each, what a viewer
