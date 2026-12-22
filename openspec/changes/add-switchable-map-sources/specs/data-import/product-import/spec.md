@@ -10,8 +10,8 @@ server can read it without clashing with other products.
 
 ### Requirement: Products are chosen by name
 The importer SHALL take a list of products to work on. The first release SHALL
-support `district`, `boundaryline`, `openrivers`, `district-raster` and
-`raster-250k`. Without a list, it SHALL work on `district` only, as before.
+support `district`, `boundaryline` and `openrivers`. Without a list, it SHALL
+work on `district` only, as before.
 
 #### Scenario: Importing the two overlays
 - **WHEN** the importer runs with the products `boundaryline,openrivers`
@@ -58,16 +58,6 @@ supported database engine.
 #### Scenario: Boundary crossing grid squares
 - **WHEN** a county boundary crosses from square SD into square SE
 - **THEN** a tile in either square finds the boundary in that square's table
-
-### Requirement: Raster products are placed, not imported
-For raster products, the importer SHALL download and unpack the GeoTIFF sheets
-into the configured raster folder, without loading them into the database.
-
-#### Scenario: District raster download
-- **WHEN** the importer runs with downloading enabled and the product
-  `district-raster`
-- **THEN** the GeoTIFF sheets are unpacked into the District raster folder and
-  no database is changed
 
 ### Requirement: Counts cover every imported product
 The importer's row count mode SHALL report rows per product, and SHALL NOT

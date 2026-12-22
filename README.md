@@ -1,9 +1,8 @@
 # Go UK Maps
 
 HTTP tile server for Ordnance Survey OpenData from the OS Data Hub: the
-VectorMap District map drawn to look like OS's own, OS's District and
-1:250 000 rasters, and Boundary-Line and Open Rivers overlays, as map sources
-a web map can switch between and stack.
+VectorMap District map drawn to look like OS's own, with Boundary-Line and
+Open Rivers overlays, as map sources a web map can stack.
 
 First import the data with
 <https://github.com/db-tech-uk/go-uk-maps-import>.
@@ -40,34 +39,28 @@ cp resources/sources.example.json sources.json
 ```
 
 Without `-sources` the server offers the District map alone, as before.
-`resources/sources.example.json` lists every source of the first release; its
-raster sources read `/data/rasters/district` and `/data/rasters/250k`, the
-folders `go-uk-maps-import -products district-raster,raster-250k -download
--rasterfolder /data/rasters` fills. Edit the folders to suit.
-The file is a list in menu order; each source has:
+`resources/sources.example.json` lists every source: District, Boundaries and
+Rivers. The file is a list in menu order; each source has:
 
 | Field | Meaning |
 |---|---|
 | `id` | Used in URLs: lowercase letters, digits and hyphens, starting with a letter. |
 | `name` | Shown in viewers' menus. |
 | `role` | `basemap` or `overlay`. |
-| `kind` | `vector` (drawn from the database), `raster` (drawn from OS GeoTIFF sheets) or `blend` (other basemaps by zoom). |
-| `zoom` | `[min, max]` web zooms served. A blend's comes from its parts. |
+| `kind` | `vector`: drawn from a product in the database. |
+| `zoom` | `[min, max]` web zooms served. |
 | `version` | 1 or more. Change it whenever the source's tiles change, so viewers fetch them again. |
-| `attribution` | The credit shown with the source. A blend without one credits its parts. |
-| `product` | Vector only: `district`, `boundaryline` or `openrivers`. |
-| `folder` | Raster only: the folder of GeoTIFF sheets, searched recursively. |
-| `offset` | Raster only, optional: `{"east": m, "north": m}` moving every sheet, to correct a product drawn out of position. The District raster is drawn about one pixel north of its data; `{"east": -1.25, "north": -2.25}` lines it up with the District map, within 0.7 m in the areas measured. |
-| `parts` | Blend only: `[{"source": id, "zoom": [min, max]}, …]`, basemaps that are not blends, with zooms that don't overlap. |
-| `layers` | Vector overlays only, optional: the product's layers to draw, such as `["county", "parish"]`; without it, the product's default layers (see below). |
+| `attribution` | The credit shown with the source. |
+| `product` | `district`, `boundaryline` or `openrivers`. |
+| `layers` | Overlays only, optional: the product's layers to draw, such as `["county", "parish"]`; without it, the product's default layers (see below). |
 
 The server checks the file at startup and exits, naming each problem, if a
-source is invalid: a duplicate id, a blend part that is unknown, an overlay or
-outside its source's zooms, a raster folder with no GeoTIFFs, and so on.
+source is invalid: a duplicate id, an unknown product or kind, a zoom range
+that runs backwards, and so on.
 
 `GET /sources` lists the sources for viewers as JSON, in menu order: each
 one's `id`, `name`, `role`, `minZoom`, `maxZoom`, `attribution` and `version`.
-Server-side settings such as folders and products are not listed.
+Server-side settings such as products and layers are not listed.
 
 `GET /tiles/{source}/{z}/{x}/{y}.png` and `@2x.png` serve a source's tiles:
 
@@ -85,22 +78,6 @@ Modified without the tile being drawn. The tag changes with the source's
 `GET /{z}/{x}/{y}.png` serves the `district` source as before, including 404
 for zooms it does not draw.
 
-Raster sources are drawn from OS GeoTIFF sheets in the British National
-Grid, such as the District and 1:250 000 rasters, unpacked into the source's
-folder. At startup each folder's sheets are indexed from their tags, and sheets
-that cannot be used (another coordinate system, a different pixel size, off
-the pixel grid) are logged and left out. Tiles are reprojected to Web
-Mercator, blending the raster pixels around each tile pixel, and drawn from
-halved overviews when zoomed out; where there is no sheet, the tile is
-transparent. Decoded sheets are kept in memory, up to `-raster-cache-mb`
-(default 1024) for all raster sources together.
-
-A blend's tile is its part's tile for that zoom, byte for byte, so the
-blend and its parts share the browser's cache; its ETag names both the blend's
-and the part's versions. Zooms in a gap between its parts answer 204. The
-example's `os-raster` blend shows the 1:250 000 raster at zooms 7 to 12 and
-the District raster at 13 to 17.
-
 Vector overlays draw products imported by
 [go-uk-maps-import](https://github.com/db-tech-uk/go-uk-maps-import) with
 `-products boundaryline,openrivers`, on transparent tiles:
@@ -117,7 +94,7 @@ Vector overlays draw products imported by
 - `openrivers` draws watercourse links in the basemap's water blue, wider as
   you zoom in and for tidal rivers; links through lakes are not drawn.
 
-Every kind of source is now drawn: District, rasters, blends and overlays.
+Every source is drawn: District and its overlays.
 
 ### Requests
 
@@ -127,7 +104,7 @@ With the example sources, on the default port, 8080:
 curl -s http://localhost:8080/sources
 curl -s -o district.png http://localhost:8080/tiles/district/16/32386/21164@2x.png
 curl -s -o boundaries.png http://localhost:8080/tiles/boundaries/12/2022/1321.png
-curl -sI http://localhost:8080/tiles/os-raster/10/505/330.png
+curl -sI http://localhost:8080/tiles/rivers/10/505/330.png
 ```
 
 The last shows the tile's `ETag` and `Cache-Control: no-cache`. Asking again
@@ -135,8 +112,8 @@ with that tag answers 304 Not Modified, and a zoom the source does not serve
 answers 204 No Content:
 
 ```
-curl -s -o /dev/null -w "%{http_code}\n" -H 'If-None-Match: W/"1.6.os-raster.1/raster-250k.1.10.505.330.1"' http://localhost:8080/tiles/os-raster/10/505/330.png
-curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/tiles/raster-250k/14/8093/5290.png
+curl -s -o /dev/null -w "%{http_code}\n" -H 'If-None-Match: W/"1.6.rivers.1.10.505.330.1"' http://localhost:8080/tiles/rivers/10/505/330.png
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/tiles/rivers/8/126/82.png
 ```
 
 ### Rollback
@@ -146,8 +123,7 @@ server without `-sources`: `GET /sources` then lists `district` alone,
 `GET /tiles/district/…` and `GET /{z}/{x}/{y}.png` serve it as before, and
 every other source's tiles are 404 Not Found. Viewers that read `/sources`
 show the District map alone. The other products' databases (`boundaryline_…`,
-`openrivers_…`) and the raster folders can stay, unused, or be removed
-without affecting District.
+`openrivers_…`) can stay, unused, or be removed without affecting District.
 
 ### Labels
 
@@ -184,13 +160,12 @@ so labels stored before are not used.
 `Dockerfile` builds on Alpine, `Dockerfile.alt` on Debian trixie (the GEOS
 library must be 3.12 or later). The database is set with `DB_ENGINE`,
 `DB_HOST` (default 10.0.105.2) and `DB_PORT` (default 3308), and map sources
-with `SOURCES`, a sources file mounted into the container with the raster
-folders it names:
+with `SOURCES`, a sources file mounted into the container:
 
 ```
 docker build -t go-uk-maps .
 docker run -p 8080:8080 go-uk-maps
-docker run -p 8080:8080 -v "$PWD/sources.json":/app/sources.json:ro -v /data/rasters:/data/rasters:ro -e SOURCES=/app/sources.json go-uk-maps
+docker run -p 8080:8080 -v "$PWD/sources.json":/app/sources.json:ro -e SOURCES=/app/sources.json go-uk-maps
 ```
 
 ### OSData Copyright

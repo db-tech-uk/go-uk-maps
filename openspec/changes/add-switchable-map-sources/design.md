@@ -19,14 +19,6 @@ system:
 - **How the importer names layers.** It derives names from District's file
   names: `SD_Road.shp` becomes layer `road`, square `sd`. Boundary-Line and
   Open Rivers are supplied as GB-wide files, with no square in the name.
-- **The OS rasters.** Both are 8-bit palette, LZW-compressed GeoTIFFs in
-  EPSG:27700, 4000 by 4000 pixels per sheet:
-  - District raster: 10 km sheets at 2.5 m per pixel, sharpest around web
-    zoom 15. During the OS comparison work it was found about 2.5 m (one pixel)
-    out of position north–south: the comparisons shifted the OS crops 2.5 m
-    north to line up. The sign of the configured offset is confirmed when
-    the source is built (task 4.4).
-  - 1:250 000: 100 km sheets at 25 m per pixel, sharpest around web zoom 12.
 - **The viewer.** It uses pigeon-maps 0.21, which takes one tile provider but
   allows a custom tile component. A tile there carries its URL, not its zoom,
   x and y. The webpack dev server proxies only `/tiles/256/{z}/{x}/{y}` to the
@@ -67,9 +59,9 @@ stacks the basemap and the enabled overlays.
 
 ### D2. A source registry, configured in JSON
 
-Vector sources are limited to zooms 12 to 17, the range `webtile` and the
-renderer's label and line-width limits support; widening it is part of the
-raster and overlay work. A `-sources <file>` startup option names a JSON file listing the sources in
+The District map is limited to zooms 12 to 17, the range its renderer's
+label and line-width limits support; overlays set their own (D7). A
+`-sources <file>` startup option names a JSON file listing the sources in
 menu order. JSON is used because it needs no new dependency. Without the
 option, the server builds a single `district` source, so existing deployments
 behave as before.
@@ -79,33 +71,23 @@ behave as before.
   {"id": "district", "name": "OS VectorMap District", "role": "basemap",
    "kind": "vector", "product": "district", "zoom": [12, 17], "version": 19,
    "attribution": "Contains OS data © Crown copyright and database right 2026"},
-  {"id": "district-raster", "name": "OS District raster", "role": "basemap",
-   "kind": "raster", "folder": "/data/rasters/district", "zoom": [12, 17],
-   "offset": {"east": -1.25, "north": -2.25}, "version": 1, "attribution": "…"},
-  {"id": "raster-250k", "name": "OS 1:250 000", "role": "basemap",
-   "kind": "raster", "folder": "/data/rasters/250k", "zoom": [7, 12],
-   "version": 1, "attribution": "…"},
-  {"id": "os-raster", "name": "OS raster", "role": "basemap", "kind": "blend",
-   "parts": [{"source": "raster-250k", "zoom": [7, 12]},
-             {"source": "district-raster", "zoom": [13, 17]}],
-   "version": 1},
   {"id": "boundaries", "name": "Boundaries", "role": "overlay",
-   "kind": "vector", "product": "boundaryline", "zoom": [12, 17],
-   "version": 1, "attribution": "…"},
+   "kind": "vector", "product": "boundaryline", "layers": ["county", "parish"],
+   "zoom": [7, 17], "version": 1, "attribution": "…"},
   {"id": "rivers", "name": "Rivers", "role": "overlay", "kind": "vector",
-   "product": "openrivers", "zoom": [12, 17], "version": 1,
+   "product": "openrivers", "zoom": [9, 17], "version": 1,
    "attribution": "…"}
 ]
 ```
 
 - **Startup checks.** The registry validates the configuration at startup, as
-  the source-catalogue spec requires: unique ids that are safe in URLs,
-  blends that refer only to known basemaps with no overlapping ranges, and
-  raster folders that exist. The server fails fast rather than serving
-  broken tiles.
-- **Code shape.** Each kind implements one interface. Its method takes a
-  `webtile.Tile` and returns the tile image. The vector, raster and blend
-  kinds each implement it, and the HTTP layer knows nothing about kinds.
+  the source-catalogue spec requires: unique ids that are safe in URLs, known
+  products and kinds, and zoom ranges that run upwards. The server fails fast
+  rather than serving broken tiles.
+- **Code shape.** Each source draws through one function type: given a
+  `webtile.Tile`, it returns the tile image. The HTTP layer knows nothing
+  about how a source draws, so a new kind of source touches the registry's
+  builder alone.
 - **Rejected: kinds as code paths in the handler.** Every new kind would touch
   the handler.
 
@@ -132,55 +114,16 @@ behave as before.
   passes `If-None-Match` and `ETag` through and stops computing its own ETag,
   so a 304 from the tile server reaches the browser.
 
-### D4. Raster sources
+### D4, D5. Raster sources and blends (removed)
 
-- **Indexing sheets.** At startup, the source reads only each sheet's GeoTIFF
-  tags: pixel scale (tag 33550), tie point (33922) and coordinate system
-  (34735, which must be EPSG:27700). From these it builds an in-memory index
-  of sheet bounds. Thousands of District sheets index in seconds, without
-  decoding any pixels.
-- **Drawing a tile:**
-  1. For each tile pixel, take its easting and northing from the plan's
-     existing interpolation grid (the mapping `Plan.sourcePoint` already uses,
-     exposed for this).
-  2. Apply the source's offset.
-  3. Sample the covering sheet bilinearly, at the overview level whose pixel
-     size best matches the tile's.
-
-  Sampling the sheets directly avoids a second resampling step. Drawing a
-  National Grid image first and then reprojecting it would blur the raster
-  twice.
-- **Overviews.** Each decoded sheet keeps lazily built half-size overview
-  levels, each pixel the average of 2×2 pixels of the level above. This
-  avoids shimmering where a zoomed-out tile covers many raster pixels per tile
-  pixel, as with 1:250 000 at zoom 7, about 30 raster pixels per tile pixel.
-- **Decoding and caching.** The sheets are decoded a strip at a time, using
-  `golang.org/x/image/tiff/lzw` for TIFF's LZW, reading each strip only as far
-  as its rows. `golang.org/x/image/tiff`'s own decoder reads each strip to its
-  end, and rejects 6 of the 86 District raster sheets for square SD: their
-  strips end without LZW's end code, or with bytes after it, which libtiff
-  accepts. Layouts other than OS's (8-bit palette or RGB, in strips) are left
-  to `golang.org/x/image/tiff`. Decoded sheets are kept in a cache with a
-  configured memory limit (default 1 GB), evicting the least recently used
-  sheet first. A 4000×4000 palette sheet is 16 MB, plus about 5 MB of
-  overviews. Concurrent requests for the same sheet share one decode.
-- **Gaps.** Pixels with no sheet are transparent. The viewer's map background
-  shows through, and blends and overlays still stack.
-- **Rejected: cutting a full tile pyramid at import.** It needs tens of
-  gigabytes for zooms 7 to 18, a slow rebuild whenever the reprojection or
-  offset changes, and a second storage system. Drawing on demand from the
-  sheets is fast, since it is one sample per pixel.
-- **Rejected: GDAL.** It would add a C dependency alongside GEOS to the build
-  image, for a job that needs only a TIFF decoder and an affine transform.
-
-### D5. Blends
-
-- **Lookup.** A blend holds its parts' zoom ranges and passes each tile to the
-  part for its zoom. Its tile is that part's tile, so the blended and
-  individual sources cache and compare identically.
-- **ETag.** Uses the part's id and version, so moving a blend boundary changes
-  only the zooms it affects. A version change on the blend itself also
-  invalidates its tiles.
+OS's District and 1:250 000 rasters were drawn as basemaps (D4: GeoTIFF sheets
+indexed from their tags, decoded a strip at a time, reprojected from the
+National Grid with overviews when zoomed out, and moved by a measured offset),
+with a blended "OS raster" basemap switching between them by zoom (D5). Both
+were built, tested against the real sheets, and merged (task groups 3 and 4),
+then removed at the user's request: they added no benefit to the app over the
+District map. Sources are vector alone again; a raster kind could return as
+its own change.
 
 ### D6. Vector overlays: storage
 
@@ -261,7 +204,7 @@ behave as before.
 - **Choosing products.** A `-products` option takes a comma-separated list,
   defaulting to `district`. Each product is a definition holding:
   - its OS downloads API id;
-  - its format, vector or raster;
+  - its download format;
   - its folder;
   - for vector products, its layers to import, with field mappings;
   - its layer naming.
@@ -269,8 +212,8 @@ behave as before.
   unchanged.
 - **Downloads.** Each product uses the downloads API already called for
   District: it picks the GB-wide download in the product's format and checks
-  the MD5 the API publishes. Rasters are unpacked into the raster folder the
-  tile server's configuration names, and are not loaded into the database.
+  the MD5 the API publishes. (Raster products, unpacked for raster sources,
+  were removed with them.)
 - **Kept apart.** The database engines create, clear down and count only
   the layers of the products named (`types.Active`), so `-cleardown` or an
   import of one product never touches another's.
@@ -280,8 +223,8 @@ behave as before.
 ### D9. Viewer
 
 - **Catalogue.** On load, the viewer fetches `/sources`. The basemap menu is a
-  radio list and the overlays are checkboxes. Choices are kept in the URL's
-  query string.
+  radio list, shown only when there is more than one basemap, and the
+  overlays are checkboxes. Choices are kept in the URL's query string.
 - **Tiles.** The pigeon-maps provider returns the basemap's URL,
   `/tiles/{basemap}/{z}/{x}/{y}[@2x].png?v={version}`. A custom tile
   component draws that image, then one `<img>` per enabled overlay whose zoom
@@ -296,29 +239,16 @@ behave as before.
 
 ## Risks / Trade-offs
 
-- **District raster memory.** [Risk] Panning across the country decodes many
-  sheets, and memory grows. → The sheet cache has a fixed limit with LRU
-  eviction, and is sized in the configuration.
-- **Raster speed.** [Risk] The first tile from a newly decoded sheet is slow,
-  since decoding a 4000×4000 LZW sheet takes about 225 ms, and a zoomed-out
-  tile needs several sheets and their overviews (1.6 s measured for a cold
-  zoom 12 District raster tile). → Shared decodes,
-  and the cache keeps recently used sheets. Prewarming is possible later.
-- **District raster offset.** [Risk] The raster's error varies across Great
-  Britain: north is a steady 2.2 m, but east ranges from about 0.7 m (SD) to
-  1.5 m (NT), so one offset cannot be exact everywhere. → East −1.25 m, north
-  −2.25 m leaves at most 0.7 m (one zoom 17 tile pixel) in SD, SX and NT
-  (task 4.4). The offset is set per source if a better figure is found.
 - **Overlay detail at low zooms.** [Risk] Overlays drawn from full-detail
   geometry are slow when zoomed out, e.g. every ward in view. → Per-layer zoom
   ranges, and the existing simplification by metres per pixel in `layerdata`.
 - **Duplicated rows.** [Risk] Features stored in several squares inflate row
   counts. → Counts report rows as stored. Boundary-Line and Open Rivers are
   small next to District.
-- **Viewer ownership.** [Risk] The viewer repository belongs to `rockwell-uk`
-  and is not committed to by this work. → The viewer changes are made locally
-  and handed over as a patch. The server's fallback and the kept legacy URL
-  mean the server can ship first.
+- **Viewer ownership.** [Risk] The viewer repository belonged to `rockwell-uk`
+  when planned, so its changes were to be handed over as a patch; it is now
+  `db-tech-uk/go-uk-maps-frontend-react`. The server's fallback and the kept
+  legacy URL mean the server can ship first either way.
 - **Overlay labels.** [Trade-off] Overlays carry no labels in this release.
   Adding them later needs basemap-aware label placement.
 
@@ -326,13 +256,12 @@ behave as before.
 
 1. **Tile server.** Ship with no `-sources` option. Behaviour is identical,
    with the same District tiles, URL and labels.
-2. **Data.** Import Boundary-Line and Open Rivers, and download the two
-   rasters, into the maps instance and the raster folder on 10.0.105.2. This
-   does not touch the District data.
+2. **Data.** Import Boundary-Line and Open Rivers into the maps instance on
+   10.0.105.2. This does not touch the District data.
 3. **Turn sources on.** Start the tile server with `-sources` naming the
-   six-source configuration.
+   configuration of District, Boundaries and Rivers.
 4. **Viewer.** Apply the viewer changes. It reads `/sources` and offers the
    new layers.
 
-**Rollback:** restart the server without `-sources`. The extra databases and
-raster files can stay, unused, or be dropped without affecting District.
+**Rollback:** restart the server without `-sources`. The extra databases can
+stay, unused, or be dropped without affecting District.
