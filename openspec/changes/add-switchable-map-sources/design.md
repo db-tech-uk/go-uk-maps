@@ -67,7 +67,9 @@ stacks the basemap and the enabled overlays.
 
 ### D2. A source registry, configured in JSON
 
-A `-sources <file>` startup option names a JSON file listing the sources in
+Vector sources are limited to zooms 12 to 17, the range `webtile` and the
+renderer's label and line-width limits support; widening it is part of the
+raster and overlay work. A `-sources <file>` startup option names a JSON file listing the sources in
 menu order. JSON is used because it needs no new dependency. Without the
 option, the server builds a single `district` source, so existing deployments
 behave as before.
@@ -75,7 +77,7 @@ behave as before.
 ```json
 [
   {"id": "district", "name": "OS VectorMap District", "role": "basemap",
-   "kind": "vector", "product": "district", "zoom": [7, 18], "version": 19,
+   "kind": "vector", "product": "district", "zoom": [12, 17], "version": 19,
    "attribution": "Contains OS data © Crown copyright and database right 2026"},
   {"id": "district-raster", "name": "OS District raster", "role": "basemap",
    "kind": "raster", "folder": "/data/rasters/district", "zoom": [12, 18],
@@ -88,10 +90,10 @@ behave as before.
              {"source": "district-raster", "zoom": [13, 18]}],
    "version": 1},
   {"id": "boundaries", "name": "Boundaries", "role": "overlay",
-   "kind": "vector", "product": "boundaryline", "zoom": [7, 18],
+   "kind": "vector", "product": "boundaryline", "zoom": [12, 17],
    "version": 1, "attribution": "…"},
   {"id": "rivers", "name": "Rivers", "role": "overlay", "kind": "vector",
-   "product": "openrivers", "zoom": [9, 18], "version": 1,
+   "product": "openrivers", "zoom": [12, 17], "version": 1,
    "attribution": "…"}
 ]
 ```

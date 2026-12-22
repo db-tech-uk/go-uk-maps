@@ -26,6 +26,44 @@ go build go-uk-maps.go
 for web maps (Leaflet, OpenLayers, pigeon-maps and so on), at zoom levels 12
 to 17. `POST /` still takes a JSON tile request for a National Grid tile.
 
+### Map sources
+
+The server offers map sources: basemaps, one shown at a time, and overlays,
+shown over a basemap. List them with `-sources`, naming a JSON file:
+
+```
+./go-uk-maps -v -dbengine mysql -dbhost 127.0.0.1 -sources sources.json
+```
+
+Without `-sources` the server offers the District map alone, as before.
+`resources/sources.example.json` lists every source of the first release.
+The file is a list in menu order; each source has:
+
+| Field | Meaning |
+|---|---|
+| `id` | Used in URLs: lowercase letters, digits and hyphens, starting with a letter. |
+| `name` | Shown in viewers' menus. |
+| `role` | `basemap` or `overlay`. |
+| `kind` | `vector` (drawn from the database), `raster` (drawn from OS GeoTIFF sheets) or `blend` (other basemaps by zoom). |
+| `zoom` | `[min, max]` web zooms served. A blend's comes from its parts. |
+| `version` | 1 or more. Change it whenever the source's tiles change, so viewers fetch them again. |
+| `attribution` | The credit shown with the source. A blend without one credits its parts. |
+| `product` | Vector only: `district`, `boundaryline` or `openrivers`. |
+| `folder` | Raster only: the folder of GeoTIFF sheets, searched recursively. |
+| `offset` | Raster only, optional: `{"east": m, "north": m}` moving every sheet, to correct a product drawn out of position. |
+| `parts` | Blend only: `[{"source": id, "zoom": [min, max]}, …]`, basemaps that are not blends, with zooms that don't overlap. |
+
+The server checks the file at startup and exits, naming each problem, if a
+source is invalid: a duplicate id, a blend part that is unknown, an overlay or
+outside its source's zooms, a raster folder with no GeoTIFFs, and so on.
+
+`GET /sources` lists the sources for viewers as JSON, in menu order: each
+one's `id`, `name`, `role`, `minZoom`, `maxZoom`, `attribution` and `version`.
+Server-side settings such as folders and products are not listed.
+
+So far only the District map is drawn; other sources are listed, and are
+drawn as the work in `openspec/changes/add-switchable-map-sources` lands.
+
 ### Labels
 
 Tiles are drawn to look like OS's VectorMap District raster scaled to their

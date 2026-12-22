@@ -1,6 +1,8 @@
 package api
 
 import (
+	"errors"
+	"fmt"
 	"image"
 	"image/draw"
 	"net/http"
@@ -20,6 +22,28 @@ func webTileHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	img, err := drawDistrict(tile)
+	if err != nil {
+		status := http.StatusInternalServerError
+		if errors.Is(err, errBadTile) {
+			status = http.StatusBadRequest
+		}
+
+		writeError(w, status, err)
+
+		return
+	}
+
+	writeImage(w, img, "png", 0)
+}
+
+// errBadTile is wrapped by a drawing error caused by the tile asked for, not
+// by the server.
+var errBadTile = errors.New("bad tile request")
+
+// drawDistrict draws a Web Mercator tile of the District map from the
+// database, with its stored labels: the district source.
+func drawDistrict(tile webtile.Tile) (*image.RGBA, error) {
 	plan := webtile.NewPlan(tile)
 	east, north := plan.Centre()
 
@@ -35,27 +59,25 @@ func webTileHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := tileRequest.Validate(); err != nil {
-		writeError(w, http.StatusBadRequest, err)
-		return
+		return nil, fmt.Errorf("%w: %w", errBadTile, err)
 	}
 
 	// labels decided once for the whole map (see labelblocks), so a label
 	// crossing a tile edge is drawn by both tiles alike
 	mpp := plan.MetresPerPixel
 	minX, minY := plan.West/mpp, -plan.North/mpp
+
 	labels, err := labelBlocks.Labels(tile.RenderZoom(), minX, minY, minX+float64(plan.Width), minY+float64(plan.Height))
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, err)
-		return
+		return nil, err
 	}
 
 	source, err := makeTileWithLabels(db, tileRequest, labels)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, err)
-		return
+		return nil, err
 	}
 
-	writeImage(w, plan.Resample(toRGBA(*source)), "png", 0)
+	return plan.Resample(toRGBA(*source)), nil
 }
 
 func toRGBA(img image.Image) *image.RGBA {
