@@ -22,15 +22,17 @@ func TestParse(t *testing.T) {
 		{"14", "8087", "5332@2x.png", Tile{14, 8087, 5332, 2}, false},
 		{"14", "8087", "5332.jpg", Tile{}, true},
 		{"14", "8087", "5332", Tile{}, true},
-		{"11", "1010", "666.png", Tile{}, true}, // below MinZoom
-		{"18", "1", row1, Tile{}, true},         // above MaxZoom
-		{"14", "16384", row1, Tile{}, true},     // off the map
-		{"14", "-1", row1, Tile{}, true},        // off the map
-		{"x", "1", row1, Tile{}, true},          // not a number
-		{"14", "1", "1@3x.png", Tile{}, true},   // not a scale we serve
-		{"14", "1", "@2x.png", Tile{}, true},    // no row
-		{"14", "1", "1.5.png", Tile{}, true},    // not a whole number
-		{"14", "1", "1.png.png", Tile{}, true},  // junk
+		{"11", "1010", "666.png", Tile{11, 1010, 666, 1}, false}, // below District's zooms: the source decides
+		{"22", "1", row1, Tile{22, 1, 1, 1}, false},              // MaxWebZoom
+		{"23", "1", row1, Tile{}, true},                          // above MaxWebZoom
+		{"-1", "0", "0.png", Tile{}, true},                       // below zoom 0
+		{"14", "16384", row1, Tile{}, true},                      // off the map
+		{"14", "-1", row1, Tile{}, true},                         // off the map
+		{"x", "1", row1, Tile{}, true},                           // not a number
+		{"14", "1", "1@3x.png", Tile{}, true},                    // not a scale we serve
+		{"14", "1", "@2x.png", Tile{}, true},                     // no row
+		{"14", "1", "1.5.png", Tile{}, true},                     // not a whole number
+		{"14", "1", "1.png.png", Tile{}, true},                   // junk
 		{"12", "2024", "1330.png", Tile{12, 2024, 1330, 1}, false},
 	}
 
@@ -198,6 +200,33 @@ func TestResample(t *testing.T) {
 				t.Errorf("pixel %d,%d west of the split is %v, want red", px, py, c)
 			case e > splitEast+p.MetresPerPixel && c != (color.RGBA{0, 0, 0xFF, 0xFF}):
 				t.Errorf("pixel %d,%d east of the split is %v, want blue", px, py, c)
+			}
+		}
+	}
+}
+
+// Reprojecting keeps a transparent overlay transparent and an opaque basemap
+// opaque, pixel for pixel.
+func TestResampleKeepsAlpha(t *testing.T) {
+	for _, tile := range []Tile{bury, {Z: 12, X: 2022, Y: 1321, Scale: 2}} {
+		plan := NewPlan(tile)
+
+		blank := image.NewRGBA(image.Rect(0, 0, plan.Width, plan.Height))
+
+		opaque := image.NewRGBA(blank.Bounds())
+		for i := 3; i < len(opaque.Pix); i += 4 {
+			opaque.Pix[i] = 255
+		}
+
+		for name, tt := range map[string]struct {
+			src  *image.RGBA
+			want uint8
+		}{"transparent": {blank, 0}, "opaque": {opaque, 255}} {
+			dst := plan.Resample(tt.src)
+			for i := 3; i < len(dst.Pix); i += 4 {
+				if dst.Pix[i] != tt.want {
+					t.Fatalf("%+v %s: alpha %d at pixel %d, want %d", tile, name, dst.Pix[i], i/4, tt.want)
+				}
 			}
 		}
 	}

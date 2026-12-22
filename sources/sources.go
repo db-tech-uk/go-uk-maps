@@ -56,9 +56,9 @@ var products = []string{ProductDistrict, ProductBoundaryLine, ProductOpenRivers}
 // configuration file.
 const DefaultID = "district"
 
-// MaxZoom is the highest zoom a source may be configured for, the deepest that
-// web maps commonly use.
-const MaxZoom = 22
+// MaxZoom is the highest zoom a source may be configured for, the deepest a
+// tile URL may ask for.
+const MaxZoom = webtile.MaxWebZoom
 
 // OSAttribution is the credit OS OpenData asks for.
 const OSAttribution = "Contains OS data © Crown copyright and database right 2026"

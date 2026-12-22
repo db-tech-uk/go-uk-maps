@@ -26,11 +26,16 @@ const (
 	// Size is the width and height of a tile in pixels, @2x tiles have twice as many.
 	Size = 256
 
-	// MinZoom and MaxZoom are the web map zoom levels served. Their render
-	// zooms must be within the tile server's zoom limits (types.MinZoom and
-	// types.MaxZoom) at 1x and @2x.
+	// MinZoom and MaxZoom are the web map zoom levels the District renderer
+	// draws. Their render zooms must be within the tile server's zoom limits
+	// (types.MinZoom and types.MaxZoom) at 1x and @2x. Other sources set their
+	// own zooms, up to MaxWebZoom.
 	MinZoom = 12
 	MaxZoom = 17
+
+	// MaxWebZoom is the deepest zoom a tile URL may ask for, the deepest web
+	// maps commonly use.
+	MaxWebZoom = 22
 
 	// earthCircumference is the Web Mercator sphere's equator in metres.
 	earthCircumference = 40075016.686
@@ -60,7 +65,8 @@ type Tile struct {
 }
 
 // Parse reads a tile from the parts of a /{z}/{x}/{y}.png path, where y ends
-// in .png or @2x.png, and checks it is one we serve.
+// in .png or @2x.png, and checks it is on the map. Whether a source serves its
+// zoom is for the source to say.
 func Parse(z, x, y string) (Tile, error) {
 	t := Tile{Scale: 1}
 
@@ -88,10 +94,10 @@ func Parse(z, x, y string) (Tile, error) {
 	return t, t.Validate()
 }
 
-// Validate checks the zoom level is served and the tile is on the map.
+// Validate checks the tile is on the map, at a zoom from 0 to MaxWebZoom.
 func (t Tile) Validate() error {
-	if t.Z < MinZoom || t.Z > MaxZoom {
-		return fmt.Errorf("zoom must be between %d and %d", MinZoom, MaxZoom)
+	if t.Z < 0 || t.Z > MaxWebZoom {
+		return fmt.Errorf("zoom must be between 0 and %d", MaxWebZoom)
 	}
 
 	n := 1 << t.Z

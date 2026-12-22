@@ -33,21 +33,24 @@ for earlier work.
 
 ## 2. Source tile endpoint (go-uk-maps)
 
-- [ ] 2.1 Add `GET /tiles/{source}/{z}/{x}/{y}` using `webtile.Parse`.
+- [x] 2.1 Add `GET /tiles/{source}/{z}/{x}/{y}` using `webtile.Parse`.
+  - Make the zoom limit per source: `webtile.Parse` accepts zooms 0 to 22 and
+    checks only that the tile is on the map. The District renderer keeps its
+    12 to 17 limit as its own check.
   - Unknown source: 404.
   - Zoom outside the source's range: 204 with an empty body, without drawing.
 
   Verify with `httptest` tests for each case and for the `@2x` size.
-- [ ] 2.2 Route `GET /{z}/{x}/{y}` through the `district` source. Verify that a
+- [x] 2.2 Route `GET /{z}/{x}/{y}` through the `district` source. Verify that a
   tile from each route is byte-identical to one from the build before this
   change, for 4 tiles at zooms 12 to 17.
-- [ ] 2.3 Add the weak ETag (renderer version constant, source id and version,
+- [x] 2.3 Add the weak ETag (renderer version constant, source id and version,
   zoom, x, y and scale) and `If-None-Match` handling.
   - A matching tag returns 304 without drawing.
   - Changing the source's version changes the tag.
 
   Verify both with tests, counting draw calls with a stub source.
-- [ ] 2.4 Make overlay tiles start from a transparent image. Verify that an
+- [x] 2.4 Make overlay tiles start from a transparent image. Verify that an
   overlay tile with no features is entirely alpha 0, and that a District tile
   is entirely alpha 255.
 
@@ -65,7 +68,8 @@ for earlier work.
   for concurrent requests, and lazily built 2×2 overviews. Verify with tests
   for eviction order, a single decode under 8 concurrent requests (race
   detector on), and overview pixel averages.
-- [ ] 3.4 Draw raster tiles:
+- [ ] 3.4 Draw raster tiles at any zoom in the source's range, not limited
+  to the District renderer's 12 to 17:
   - expose the plan's per-pixel easting and northing;
   - apply the offset;
   - pick the overview level;
