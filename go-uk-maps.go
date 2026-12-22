@@ -14,6 +14,7 @@ import (
 	"go-uk-maps/database"
 	"go-uk-maps/globvar"
 	"go-uk-maps/labelblocks"
+	"go-uk-maps/sources"
 )
 
 var (
@@ -55,6 +56,9 @@ func main() {
 	flag.IntVar(&labelsWorkers, "labels-workers", labelsWorkers, "label blocks decided at once by -labels-prewarm")
 	flag.BoolVar(&labelsClear, "labels-clear", false, "forget all stored label blocks (after importing the map data again), then exit")
 
+	var sourcesFile string
+	flag.StringVar(&sourcesFile, "sources", "", "a JSON file listing the map sources to serve (see resources/sources.example.json); without it, the District map alone")
+
 	flag.Parse()
 
 	if dbport == "" {
@@ -86,6 +90,18 @@ func main() {
 	}
 	logger.Start(vbs)
 
+	// Map sources, checked before connecting so a bad file fails fast. The
+	// problems go to stderr, since without -v the logger shows only FATAL.
+	defs := sources.Default()
+	if sourcesFile != "" {
+		var err error
+		if defs, err = sources.Load(sourcesFile); err != nil {
+			fmt.Fprintf(os.Stderr, "-sources %s:\n%v\n", sourcesFile, err)
+			logger.Stop()
+			os.Exit(2)
+		}
+	}
+
 	db := database.Start(dbConfig)
 
 	if labelsClear || labelsPrewarm != "" {
@@ -94,7 +110,11 @@ func main() {
 
 	// Start our api
 	api.HttpPort = httpport
-	api.Start(db)
+	if err := api.Start(db, defs); err != nil {
+		logger.Log(logger.LVL_ERROR, fmt.Sprintf("starting the api: %v", err))
+		logger.Stop()
+		os.Exit(1)
+	}
 
 	// Plan for a graceful exit
 	gracefulExit()
