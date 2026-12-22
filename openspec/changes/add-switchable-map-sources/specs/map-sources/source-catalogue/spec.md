@@ -11,14 +11,13 @@ knowing the server's data.
 ### Requirement: Sources are configured, not built in
 The tile server SHALL read its map sources from a configuration file named at
 startup. Each source SHALL have a unique id, a display name, a role (basemap or
-overlay), a kind (vector, raster or blend), a zoom range, attribution text and
-a version.
+overlay), a kind (vector: drawn from a product in the database), a product, a
+zoom range, attribution text and a version.
 
 #### Scenario: Server starts with a source configuration
 - **WHEN** the server starts with a configuration listing the District,
-  District raster, 1:250 000 raster, OS raster blend, Boundary-Line and Open
-  Rivers sources
-- **THEN** all six sources are available for tile requests
+  Boundary-Line and Open Rivers sources
+- **THEN** all three sources are available for tile requests
 
 #### Scenario: No configuration given
 - **WHEN** the server starts without a source configuration
@@ -33,16 +32,16 @@ the source configuration is invalid.
 - **WHEN** two sources in the configuration share the id `rivers`
 - **THEN** the server exits at startup with an error naming the duplicate id
 
-#### Scenario: Blend refers to an unknown source
-- **WHEN** a blend source lists a source id that is not configured
-- **THEN** the server exits at startup with an error naming the blend and the
-  missing source
-
-#### Scenario: Raster files missing
-- **WHEN** a raster source's GeoTIFF folder does not exist or holds no
-  GeoTIFFs
+#### Scenario: Unknown product
+- **WHEN** a source names a product the server cannot draw, such as
+  `zoomstack`
 - **THEN** the server exits at startup with an error naming the source and the
-  folder
+  product
+
+#### Scenario: Kind other than vector
+- **WHEN** a source has the kind `raster`
+- **THEN** the server exits at startup with an error naming the source and
+  saying sources are vector
 
 ### Requirement: Source ids are safe URL segments
 Source ids SHALL consist of lowercase letters, digits and hyphens, and SHALL

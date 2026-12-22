@@ -28,8 +28,13 @@ The viewer SHALL show exactly one basemap. Choosing another basemap SHALL
 replace the one shown, keeping the map's centre and zoom.
 
 #### Scenario: Switching basemap
-- **WHEN** the user changes the basemap from District to OS raster
-- **THEN** the map redraws with OS raster tiles at the same centre and zoom
+- **WHEN** the server lists more than one basemap and the user chooses another
+- **THEN** the map redraws with the chosen basemap's tiles at the same centre
+  and zoom
+
+#### Scenario: A single basemap
+- **WHEN** the server lists a single basemap, such as District
+- **THEN** the viewer shows it with no basemap choice, only the overlays
 
 ### Requirement: Overlays stack over the basemap
 The viewer SHALL draw each enabled overlay over the basemap, in the source
@@ -49,9 +54,9 @@ list's order, and SHALL load tiles only for overlays that are enabled.
 The viewer SHALL limit zooming to the basemap's zoom range. Overlays SHALL NOT
 be requested outside their own zoom ranges.
 
-#### Scenario: Zooming out on the District raster
-- **WHEN** the District raster basemap is shown at its minimum zoom
-- **THEN** the zoom-out control is disabled
+#### Scenario: Zooming out on District
+- **WHEN** the District basemap is shown at its minimum zoom, 12
+- **THEN** zooming out goes no further
 
 ### Requirement: Attribution matches the layers shown
 The viewer SHALL show the attribution of the basemap and of each enabled
@@ -67,9 +72,9 @@ The viewer SHALL remember the chosen basemap and enabled overlays in the page
 URL, so a reload or shared link shows the same layers.
 
 #### Scenario: Shared link
-- **WHEN** a user opens a link copied while OS raster and Boundary-Line were
+- **WHEN** a user opens a link copied while Boundary-Line and Open Rivers were
   shown
-- **THEN** the viewer opens with OS raster and Boundary-Line shown
+- **THEN** the viewer opens with Boundary-Line and Open Rivers shown
 
 ### Requirement: Tiles refresh when a source changes
 Tile URLs SHALL include each source's version, so a version change makes the

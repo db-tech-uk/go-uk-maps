@@ -1,7 +1,7 @@
 FROM golang:1.27-alpine
 
 # The maps database; SOURCES, when set, names a map sources file (see the
-# README), mounted into the container with any raster folders it names.
+# README), mounted into the container.
 ENV DB_ENGINE=mysql
 ENV DB_HOST=10.0.105.2
 ENV DB_PORT=3308

@@ -10,38 +10,6 @@
     "attribution": "Contains OS data © Crown copyright and database right 2026"
   },
   {
-    "id": "district-raster",
-    "name": "OS District raster",
-    "role": "basemap",
-    "kind": "raster",
-    "folder": "/data/rasters/district",
-    "zoom": [12, 17],
-    "offset": {"east": -1.25, "north": -2.25},
-    "version": 1,
-    "attribution": "Contains OS data © Crown copyright and database right 2026"
-  },
-  {
-    "id": "raster-250k",
-    "name": "OS 1:250 000",
-    "role": "basemap",
-    "kind": "raster",
-    "folder": "/data/rasters/250k",
-    "zoom": [7, 12],
-    "version": 1,
-    "attribution": "Contains OS data © Crown copyright and database right 2026"
-  },
-  {
-    "id": "os-raster",
-    "name": "OS raster",
-    "role": "basemap",
-    "kind": "blend",
-    "parts": [
-      {"source": "raster-250k", "zoom": [7, 12]},
-      {"source": "district-raster", "zoom": [13, 17]}
-    ],
-    "version": 1
-  },
-  {
     "id": "boundaries",
     "name": "Boundaries",
     "role": "overlay",

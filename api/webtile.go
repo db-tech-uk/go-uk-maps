@@ -35,7 +35,7 @@ func webTileHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	serveTile(w, r, def, def, tile)
+	serveTile(w, r, def, tile)
 }
 
 // errBadTile is wrapped by a drawing error caused by the tile asked for, not

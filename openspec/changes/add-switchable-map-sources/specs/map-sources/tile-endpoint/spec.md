@@ -13,9 +13,9 @@ The tile server SHALL serve `GET /tiles/{source}/{z}/{x}/{y}.png` as a
 256 by 256 pixel PNG Web Mercator tile drawn from the named source.
 
 #### Scenario: Basemap tile
-- **WHEN** a client requests `/tiles/district-raster/15/16193/10582.png`
+- **WHEN** a client requests `/tiles/district/15/16180/10582.png`
 - **THEN** the response is HTTP 200, `image/png`, 256 by 256 pixels, drawn from
-  the District raster
+  the District map
 
 ### Requirement: Retina tiles
 The tile server SHALL serve `GET /tiles/{source}/{z}/{x}/{y}@2x.png` as a
@@ -51,20 +51,10 @@ configured.
 For a zoom outside the source's configured range, the tile server SHALL answer
 HTTP 204 with no content, and SHALL NOT draw the tile.
 
-#### Scenario: Raster requested beyond its zooms
-- **WHEN** a client requests a 1:250 000 raster tile at zoom 17, above its
-  maximum zoom
+#### Scenario: Overlay requested below its zooms
+- **WHEN** a client requests an Open Rivers tile at zoom 8, below its minimum
+  zoom of 9
 - **THEN** the response is HTTP 204 with an empty body
-
-### Requirement: Areas outside a source's coverage
-For a tile within the zoom range but wholly or partly outside the source's
-data, the tile server SHALL return the tile with the uncovered parts fully
-transparent.
-
-#### Scenario: Tile over the sea beyond the raster sheets
-- **WHEN** a client requests a District raster tile that is partly over sea
-  with no raster sheet
-- **THEN** the part with no sheet is transparent and the covered part is drawn
 
 ### Requirement: Existing tile URL keeps working
 The tile server SHALL keep serving `GET /{z}/{x}/{y}.png` and
