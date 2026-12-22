@@ -1,9 +1,12 @@
 # Go UK Maps
 
-HTTP Tile Server for VectorMapDistrict Open Source Data from the Ordnance Survey Data Hub
+HTTP tile server for Ordnance Survey OpenData from the OS Data Hub: the
+VectorMap District map drawn to look like OS's own, OS's District and
+1:250 000 rasters, and Boundary-Line and Open Rivers overlays, as map sources
+a web map can switch between and stack.
 
-First import osdata using:
-<https://github.com/db-tech-uk/go-uk-maps-import>
+First import the data with
+<https://github.com/db-tech-uk/go-uk-maps-import>.
 
 ### Usage
 
@@ -32,11 +35,15 @@ The server offers map sources: basemaps, one shown at a time, and overlays,
 shown over a basemap. List them with `-sources`, naming a JSON file:
 
 ```
+cp resources/sources.example.json sources.json
 ./go-uk-maps -v -dbengine mysql -dbhost 127.0.0.1 -sources sources.json
 ```
 
 Without `-sources` the server offers the District map alone, as before.
-`resources/sources.example.json` lists every source of the first release.
+`resources/sources.example.json` lists every source of the first release; its
+raster sources read `/data/rasters/district` and `/data/rasters/250k`, the
+folders `go-uk-maps-import -products district-raster,raster-250k -download
+-rasterfolder /data/rasters` fills. Edit the folders to suit.
 The file is a list in menu order; each source has:
 
 | Field | Meaning |
@@ -52,6 +59,7 @@ The file is a list in menu order; each source has:
 | `folder` | Raster only: the folder of GeoTIFF sheets, searched recursively. |
 | `offset` | Raster only, optional: `{"east": m, "north": m}` moving every sheet, to correct a product drawn out of position. The District raster is drawn about one pixel north of its data; `{"east": -1.25, "north": -2.25}` lines it up with the District map, within 0.7 m in the areas measured. |
 | `parts` | Blend only: `[{"source": id, "zoom": [min, max]}, …]`, basemaps that are not blends, with zooms that don't overlap. |
+| `layers` | Vector overlays only, optional: the product's layers to draw, such as `["county", "parish"]`; without it, the product's default layers (see below). |
 
 The server checks the file at startup and exits, naming each problem, if a
 source is invalid: a duplicate id, a blend part that is unknown, an overlay or
@@ -111,6 +119,36 @@ Vector overlays draw products imported by
 
 Every kind of source is now drawn: District, rasters, blends and overlays.
 
+### Requests
+
+With the example sources, on the default port, 8080:
+
+```
+curl -s http://localhost:8080/sources
+curl -s -o district.png http://localhost:8080/tiles/district/16/32386/21164@2x.png
+curl -s -o boundaries.png http://localhost:8080/tiles/boundaries/12/2022/1321.png
+curl -sI http://localhost:8080/tiles/os-raster/10/505/330.png
+```
+
+The last shows the tile's `ETag` and `Cache-Control: no-cache`. Asking again
+with that tag answers 304 Not Modified, and a zoom the source does not serve
+answers 204 No Content:
+
+```
+curl -s -o /dev/null -w "%{http_code}\n" -H 'If-None-Match: W/"1.6.os-raster.1/raster-250k.1.10.505.330.1"' http://localhost:8080/tiles/os-raster/10/505/330.png
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/tiles/raster-250k/14/8093/5290.png
+```
+
+### Rollback
+
+Map sources are opt in. To go back to the District map alone, restart the
+server without `-sources`: `GET /sources` then lists `district` alone,
+`GET /tiles/district/…` and `GET /{z}/{x}/{y}.png` serve it as before, and
+every other source's tiles are 404 Not Found. Viewers that read `/sources`
+show the District map alone. The other products' databases (`boundaryline_…`,
+`openrivers_…`) and the raster folders can stay, unused, or be removed
+without affecting District.
+
 ### Labels
 
 Tiles are drawn to look like OS's VectorMap District raster scaled to their
@@ -143,9 +181,16 @@ so labels stored before are not used.
 
 ### Run in Docker
 
+`Dockerfile` builds on Alpine, `Dockerfile.alt` on Debian trixie (the GEOS
+library must be 3.12 or later). The database is set with `DB_ENGINE`,
+`DB_HOST` (default 10.0.105.2) and `DB_PORT` (default 3308), and map sources
+with `SOURCES`, a sources file mounted into the container with the raster
+folders it names:
+
 ```
 docker build -t go-uk-maps .
-docker run -p 8080:8080 -v "$PWD":/app uk-maps go run go-uk-maps.go -dbhost host.docker.internal
+docker run -p 8080:8080 go-uk-maps
+docker run -p 8080:8080 -v "$PWD/sources.json":/app/sources.json:ro -v /data/rasters:/data/rasters:ro -e SOURCES=/app/sources.json go-uk-maps
 ```
 
 ### OSData Copyright

@@ -123,9 +123,9 @@ for earlier work.
 
 ## 6. Tile server release readiness (go-uk-maps)
 
-- [ ] 6.1 Run `go test -race ./...` and `golangci-lint run`. Verify all
+- [x] 6.1 Run `go test -race ./...` and `golangci-lint run`. Verify all
   packages pass with 0 lint issues.
-- [ ] 6.2 Update the README: sources, routes, ETag behaviour and the
+- [x] 6.2 Update the README: sources, routes, ETag behaviour and the
   rollback (start without `-sources`). Verify the documented commands run as
   written against the test server.
 
