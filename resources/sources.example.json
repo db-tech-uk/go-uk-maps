@@ -1,0 +1,64 @@
+[
+  {
+    "id": "district",
+    "name": "OS VectorMap District",
+    "role": "basemap",
+    "kind": "vector",
+    "product": "district",
+    "zoom": [12, 17],
+    "version": 19,
+    "attribution": "Contains OS data © Crown copyright and database right 2026"
+  },
+  {
+    "id": "district-raster",
+    "name": "OS District raster",
+    "role": "basemap",
+    "kind": "raster",
+    "folder": "/data/rasters/district",
+    "zoom": [12, 18],
+    "offset": {"east": 0, "north": 2.5},
+    "version": 1,
+    "attribution": "Contains OS data © Crown copyright and database right 2026"
+  },
+  {
+    "id": "raster-250k",
+    "name": "OS 1:250 000",
+    "role": "basemap",
+    "kind": "raster",
+    "folder": "/data/rasters/250k",
+    "zoom": [7, 13],
+    "version": 1,
+    "attribution": "Contains OS data © Crown copyright and database right 2026"
+  },
+  {
+    "id": "os-raster",
+    "name": "OS raster",
+    "role": "basemap",
+    "kind": "blend",
+    "parts": [
+      {"source": "raster-250k", "zoom": [7, 12]},
+      {"source": "district-raster", "zoom": [13, 18]}
+    ],
+    "version": 1
+  },
+  {
+    "id": "boundaries",
+    "name": "Boundaries",
+    "role": "overlay",
+    "kind": "vector",
+    "product": "boundaryline",
+    "zoom": [12, 17],
+    "version": 1,
+    "attribution": "Contains OS data © Crown copyright and database right 2026"
+  },
+  {
+    "id": "rivers",
+    "name": "Rivers",
+    "role": "overlay",
+    "kind": "vector",
+    "product": "openrivers",
+    "zoom": [12, 17],
+    "version": 1,
+    "attribution": "Contains OS data © Crown copyright and database right 2026"
+  }
+]
