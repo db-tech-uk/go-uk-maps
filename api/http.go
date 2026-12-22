@@ -74,7 +74,11 @@ func getMux() *http.ServeMux {
 	// The map sources, for viewers to build their layer menus from
 	mux.Handle("GET /sources", http.HandlerFunc(sourcesHandler))
 
-	// Web Mercator tiles for web maps: /{z}/{x}/{y}.png and /{z}/{x}/{y}@2x.png
+	// A source's Web Mercator tiles: /tiles/{source}/{z}/{x}/{y}.png and @2x.png
+	mux.Handle("GET /tiles/{source}/{z}/{x}/{y}", http.HandlerFunc(sourceTileHandler))
+
+	// Web Mercator tiles for web maps: /{z}/{x}/{y}.png and /{z}/{x}/{y}@2x.png,
+	// the district source
 	mux.Handle("GET /{z}/{x}/{y}", http.HandlerFunc(webTileHandler))
 
 	return mux

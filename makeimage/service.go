@@ -61,8 +61,11 @@ func drawImage(r apitypes.TileRequest, layerOrder []string, layerData map[string
 		return &tileImage, err
 	}
 
+	// a new image is transparent: an overlay keeps that, a basemap is filled
 	m := image.NewRGBA(image.Rect(0, 0, int(r.TileWidth), int(r.TileHeight)))
-	draw.Draw(m, m.Bounds(), &image.Uniform{colours.OsBackground}, image.Point{0, 0}, draw.Src)
+	if !r.Overlay {
+		draw.Draw(m, m.Bounds(), &image.Uniform{colours.OsBackground}, image.Point{0, 0}, draw.Src)
+	}
 	gc := draw2dimg.NewGraphicContext(m)
 	gc.SetDPI(72)
 
@@ -91,7 +94,10 @@ func drawImage(r apitypes.TileRequest, layerOrder []string, layerData map[string
 		obstacles = append(obstacles, dotBoxes(layer.Geometries, scale)...)
 	}
 
-	drawGrid(r, gc, zoom, scale)
+	// the grid belongs to the basemap, once, not to every overlay over it
+	if !r.Overlay {
+		drawGrid(r, gc, zoom, scale)
+	}
 
 	if stored == nil {
 		if err := placeLabels(r, gc, layers, featCodeOrder, obstacles, scale); err != nil {

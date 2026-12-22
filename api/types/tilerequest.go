@@ -23,6 +23,11 @@ type TileRequest struct {
 	// deciding labels for a region that includes its own margin (see
 	// labelblocks). Never read from a request body.
 	LabelsOnly bool `json:"-"`
+
+	// Overlay draws the tile's features on a transparent background, with no
+	// background fill or grid, to be stacked over a basemap. Never read from a
+	// request body.
+	Overlay bool `json:"-"`
 }
 
 // Request limits. The tile image is allocated at TileWidth x TileHeight pixels,
