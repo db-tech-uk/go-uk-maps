@@ -85,16 +85,16 @@ for earlier work.
 
 ## 4. Blends and the raster basemaps (go-uk-maps)
 
-- [ ] 4.1 Add the blend kind: pick the part for the zoom, use the part's
+- [x] 4.1 Add the blend kind: pick the part for the zoom, use the part's
   ETag, and answer 204 in gaps between ranges. Verify that `os-raster` tiles
   at zooms 10 and 15 are byte-identical to `raster-250k` and
   `district-raster` tiles respectively.
-- [ ] 4.2 Report a blend's zoom range as the span of its parts in
+- [x] 4.2 Report a blend's zoom range as the span of its parts in
   `/sources`. Verify with a catalogue test.
-- [ ] 4.3 Choose the zoom ranges for `district-raster` and `raster-250k`, and
+- [x] 4.3 Choose the zoom ranges for `district-raster` and `raster-250k`, and
   the blend's switch zoom, by drawing sample tiles of Rochdale at zooms 7 to
   18. Record the choice and the images in `os-comparison/sources/`.
-- [ ] 4.4 Confirm the sign and size of the District raster offset. Check it in
+- [x] 4.4 Confirm the sign and size of the District raster offset. Check it in
   Rochdale and in two other areas, e.g. SX and NT. Verify by documenting the
   measured offsets, and set the example configuration to match.
 

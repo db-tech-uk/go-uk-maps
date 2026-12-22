@@ -15,8 +15,8 @@
     "role": "basemap",
     "kind": "raster",
     "folder": "/data/rasters/district",
-    "zoom": [12, 18],
-    "offset": {"east": -0.75, "north": -2.25},
+    "zoom": [12, 17],
+    "offset": {"east": -1.25, "north": -2.25},
     "version": 1,
     "attribution": "Contains OS data © Crown copyright and database right 2026"
   },
@@ -26,7 +26,7 @@
     "role": "basemap",
     "kind": "raster",
     "folder": "/data/rasters/250k",
-    "zoom": [7, 13],
+    "zoom": [7, 12],
     "version": 1,
     "attribution": "Contains OS data © Crown copyright and database right 2026"
   },
@@ -37,7 +37,7 @@
     "kind": "blend",
     "parts": [
       {"source": "raster-250k", "zoom": [7, 12]},
-      {"source": "district-raster", "zoom": [13, 18]}
+      {"source": "district-raster", "zoom": [13, 17]}
     ],
     "version": 1
   },
