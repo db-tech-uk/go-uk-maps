@@ -147,6 +147,10 @@ type Def struct {
 
 	// Parts are a blend's sources, each with the zooms it serves.
 	Parts []Part `json:"parts,omitempty"`
+
+	// Layers are the layers a vector overlay draws, such as "county"; with
+	// none listed, its product's default layers.
+	Layers []string `json:"layers,omitempty"`
 }
 
 // Default is the source served without a configuration file: the District
@@ -335,6 +339,8 @@ func validateDef(d Def) []error {
 			bad("the district product is a basemap")
 		}
 
+		notFor(d, "layers", d.Product == ProductDistrict && d.Layers != nil, bad)
+
 		notFor(d, "folder", d.Folder != "", bad)
 		notFor(d, "offset", d.Offset != nil, bad)
 		notFor(d, "parts", d.Parts != nil, bad)
@@ -348,6 +354,7 @@ func validateDef(d Def) []error {
 
 		notFor(d, "product", d.Product != "", bad)
 		notFor(d, "parts", d.Parts != nil, bad)
+		notFor(d, "layers", d.Layers != nil, bad)
 
 	case Blend:
 		if d.Role != Basemap {
@@ -365,6 +372,7 @@ func validateDef(d Def) []error {
 		notFor(d, "product", d.Product != "", bad)
 		notFor(d, "folder", d.Folder != "", bad)
 		notFor(d, "offset", d.Offset != nil, bad)
+		notFor(d, "layers", d.Layers != nil, bad)
 
 	default:
 		bad("kind must be %q, %q or %q, not %q", Vector, Raster, Blend, d.Kind)

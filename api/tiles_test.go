@@ -98,7 +98,7 @@ func TestSourceTile(t *testing.T) {
 		{"zoom above a blend's", "/tiles/os-raster/18/129546/84659.png", http.StatusNoContent, 0, 0},
 		{"unknown source", "/tiles/rivres/14/8096/5291.png", http.StatusNotFound, 0, 0},
 		{"zoom above the source's", "/tiles/raster-250k/17/64773/42329.png", http.StatusNoContent, 0, 0},
-		{"zoom below the source's", "/tiles/rivers/9/252/165.png", http.StatusNoContent, 0, 0},
+		{"zoom below the source's", "/tiles/rivers/8/126/82.png", http.StatusNoContent, 0, 0},
 		{"zoom past any source's", "/tiles/rivers/23/1/1.png", http.StatusNotFound, 0, 0},
 		{"off the map", "/tiles/rivers/14/16384/5291.png", http.StatusNotFound, 0, 0},
 		{"not a PNG path", "/tiles/rivers/14/8096/5291.jpg", http.StatusNotFound, 0, 0},

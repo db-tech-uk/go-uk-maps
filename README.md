@@ -93,9 +93,23 @@ and the part's versions. Zooms in a gap between its parts answer 204. The
 example's `os-raster` blend shows the 1:250 000 raster at zooms 7 to 12 and
 the District raster at 13 to 17.
 
-So far District, raster and blend sources are drawn; the other vector
-products are listed, and answer 500 until the work in
-`openspec/changes/add-switchable-map-sources` that draws them lands.
+Vector overlays draw products imported by
+[go-uk-maps-import](https://github.com/db-tech-uk/go-uk-maps-import) with
+`-products boundaryline,openrivers`, on transparent tiles:
+
+- `boundaryline` draws Boundary-Line's outlines. `layers` lists those to
+  draw; without it, country (from zoom 7), county (8),
+  district/borough/unitary (9), Westminster constituency (9), ward (12) and
+  parish (13). The other layers can be listed too: english_region,
+  scotland_and_wales_region, ceremonial_counties, historic_counties,
+  historic_european_region, scotland_and_wales_const, greater_london_const,
+  county_electoral_division, unitary_electoral_division, community_ward,
+  polling_districts_england and high_water. Higher boundaries are darker and
+  wider, and where boundaries share a line only the higher one shows.
+- `openrivers` draws watercourse links in the basemap's water blue, wider as
+  you zoom in and for tidal rivers; links through lakes are not drawn.
+
+Every kind of source is now drawn: District, rasters, blends and overlays.
 
 ### Labels
 

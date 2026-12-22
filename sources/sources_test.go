@@ -86,8 +86,8 @@ func TestLoad(t *testing.T) {
 		{idDistrictRaster, Basemap, Raster, ZoomRange{12, 17}, 1},
 		{idRaster250k, Basemap, Raster, ZoomRange{7, 12}, 1},
 		{idOSRaster, Basemap, Blend, ZoomRange{7, 17}, 1}, // the span of its parts
-		{"boundaries", Overlay, Vector, ZoomRange{12, 17}, 1},
-		{"rivers", Overlay, Vector, ZoomRange{12, 17}, 1},
+		{"boundaries", Overlay, Vector, ZoomRange{7, 17}, 1},
+		{"rivers", Overlay, Vector, ZoomRange{9, 17}, 1},
 	}
 
 	for i, tt := range tests {
@@ -354,5 +354,22 @@ func TestLoadMissingFile(t *testing.T) {
 	_, err := Load(filepath.Join(t.TempDir(), "none.json"))
 	if !errors.Is(err, ErrInvalid) {
 		t.Fatalf("error %v, want ErrInvalid", err)
+	}
+}
+
+func TestLayersOnlyForOverlays(t *testing.T) {
+	withLayers := `[` + strings.Replace(riversJSON, `"version"`, `"layers": ["watercourse_link"], "version"`, 1) + `]`
+	if _, err := Parse(strings.NewReader(withLayers)); err != nil {
+		t.Errorf("an overlay listing its layers: %v", err)
+	}
+
+	for name, config := range map[string]string{
+		"the district basemap": strings.Replace(basemapJSON, `"version"`, `"layers": ["road"], "version"`, 1),
+		"raster-250k":          strings.Replace(rasterJSON, `"version"`, `"layers": ["x"], "version"`, 1),
+	} {
+		_, err := Parse(strings.NewReader(`[` + config + `]`))
+		if err == nil || !strings.Contains(err.Error(), "layers is not used") {
+			t.Errorf("%s with layers: %v, want layers refused", name, err)
+		}
 	}
 }

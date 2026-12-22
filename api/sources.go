@@ -10,6 +10,7 @@ import (
 
 	"github.com/db-tech-uk/go-logger/logger"
 
+	"go-uk-maps/overlay"
 	"go-uk-maps/raster"
 	"go-uk-maps/sources"
 	"go-uk-maps/webtile"
@@ -34,6 +35,8 @@ func buildSource(d sources.Def) (sources.DrawFunc, error) {
 		return drawDistrict, nil
 	case d.Kind == sources.Raster:
 		return buildRaster(d)
+	case d.Kind == sources.Vector:
+		return buildOverlay(d)
 	}
 
 	what := string(d.Kind)
@@ -46,6 +49,18 @@ func buildSource(d sources.Def) (sources.DrawFunc, error) {
 	return func(webtile.Tile) (*image.RGBA, error) {
 		return nil, fmt.Errorf("%w: %q", errNotDrawable, d.ID)
 	}, nil
+}
+
+// buildOverlay draws a vector overlay product's layers from the database.
+func buildOverlay(d sources.Def) (sources.DrawFunc, error) {
+	o, err := overlay.NewSource(db, d.Product, d.Layers)
+	if err != nil {
+		return nil, err
+	}
+
+	logger.Log(logger.LVL_APP, fmt.Sprintf("map source %q: %s layers %v", d.ID, d.Product, o.Layers()))
+
+	return o.Draw, nil
 }
 
 // buildRaster indexes a raster source's sheets, reporting any it cannot use.
