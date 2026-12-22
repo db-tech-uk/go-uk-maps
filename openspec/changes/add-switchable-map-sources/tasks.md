@@ -152,13 +152,13 @@ built and merged as tasks 4.1 to 4.4, then removed with the raster sources.
 
 ## 9. Deployment and end-to-end checks
 
-- [ ] 9.1 Import Boundary-Line and Open Rivers into the maps instance
+- [x] 9.1 Import Boundary-Line and Open Rivers into the maps instance
   (10.0.105.2:3308). Verify the per-product counts, and that District's
   counts are unchanged.
-- [ ] 9.2 Deploy the tile server with the configuration of District,
+- [x] 9.2 Deploy the tile server with the configuration of District,
   Boundaries and Rivers. Verify that `/sources` lists all three, and that
   District tiles are byte-identical to the current deployment.
-- [ ] 9.3 Check District with both overlays at zooms 7, 10, 13, 15 and 17
+- [x] 9.3 Check District with both overlays at zooms 7, 10, 13, 15 and 17
   over Rochdale, and over a coastal area. Verify alignment, transparency and
   attribution in the viewer, and record screenshots in
   `os-comparison/sources/`.
