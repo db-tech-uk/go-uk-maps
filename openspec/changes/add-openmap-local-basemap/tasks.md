@@ -60,10 +60,10 @@
 
 ## 6. Deploy and check
 
-- [ ] 6.1 Import `openmaplocal` into the maps instance (10.0.105.2:3308) and
+- [x] 6.1 Import `openmaplocal` into the maps instance (10.0.105.2:3308) and
   check its row counts, and that every feature code in it has a style
-- [ ] 6.2 Prewarm OpenMap Local's labels
-- [ ] 6.3 Deploy the tile server with OpenMap Local in its sources; check
+- [x] 6.2 Prewarm OpenMap Local's labels
+- [x] 6.3 Deploy the tile server with OpenMap Local in its sources; check
   `/sources` lists both basemaps and District's tiles are unchanged
-- [ ] 6.4 Check the viewer: the basemap list appears, switching keeps the
+- [x] 6.4 Check the viewer: the basemap list appears, switching keeps the
   centre and zoom, and the overlays draw over OpenMap Local
