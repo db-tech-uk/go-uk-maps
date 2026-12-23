@@ -39,9 +39,14 @@ const (
 	ProductDistrict     = "district"
 	ProductBoundaryLine = "boundaryline"
 	ProductOpenRivers   = "openrivers"
+	ProductOpenMapLocal = "openmaplocal"
 )
 
-var products = []string{ProductDistrict, ProductBoundaryLine, ProductOpenRivers}
+var products = []string{ProductDistrict, ProductOpenMapLocal, ProductBoundaryLine, ProductOpenRivers}
+
+// basemapProducts are drawn by the District renderer, whole: always a
+// basemap, never with a list of layers.
+var basemapProducts = []string{ProductDistrict, ProductOpenMapLocal}
 
 // DefaultID is the id of the District map's source, the one served without a
 // configuration file.
@@ -227,12 +232,12 @@ func validateDef(d Def) []error {
 		bad("product is missing")
 	case !slices.Contains(products, d.Product):
 		bad("product %q is not one of %s", d.Product, strings.Join(products, ", "))
-	case d.Product == ProductDistrict && d.Role != Basemap:
-		bad("the district product is a basemap")
+	case slices.Contains(basemapProducts, d.Product) && d.Role != Basemap:
+		bad("the %s product is a basemap", d.Product)
 	}
 
-	if d.Product == ProductDistrict && d.Layers != nil {
-		bad("layers is not used by the district product")
+	if slices.Contains(basemapProducts, d.Product) && d.Layers != nil {
+		bad("layers is not used by the %s product", d.Product)
 	}
 
 	if strings.TrimSpace(d.Attribution) == "" {

@@ -173,3 +173,18 @@ var Profiles = map[string]Profile{
 	District.ID:     District,
 	OpenMapLocal.ID: OpenMapLocal,
 }
+
+// Tables are every basemap's layers, as the database names them.
+func Tables() []string {
+	var tables []string
+
+	for _, p := range Profiles {
+		for _, l := range p.Available {
+			tables = append(tables, p.Table(l))
+		}
+	}
+
+	slices.Sort(tables)
+
+	return tables
+}

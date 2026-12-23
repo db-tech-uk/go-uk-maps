@@ -39,8 +39,8 @@ cp resources/sources.example.json sources.json
 ```
 
 Without `-sources` the server offers the District map alone, as before.
-`resources/sources.example.json` lists every source: District, Boundaries and
-Rivers. The file is a list in menu order; each source has:
+`resources/sources.example.json` lists every source: District, OpenMap Local,
+Boundaries and Rivers. The file is a list in menu order; each source has:
 
 | Field | Meaning |
 |---|---|
@@ -51,7 +51,7 @@ Rivers. The file is a list in menu order; each source has:
 | `zoom` | `[min, max]` web zooms served. |
 | `version` | 1 or more. Change it whenever the source's tiles change, so viewers fetch them again. |
 | `attribution` | The credit shown with the source. |
-| `product` | `district`, `boundaryline` or `openrivers`. |
+| `product` | `district` or `openmaplocal` (basemaps), `boundaryline` or `openrivers` (overlays). |
 | `layers` | Overlays only, optional: the product's layers to draw, such as `["county", "parish"]`; without it, the product's default layers (see below). |
 
 The server checks the file at startup and exits, naming each problem, if a
@@ -78,6 +78,16 @@ Modified without the tile being drawn. The tag changes with the source's
 `GET /{z}/{x}/{y}.png` serves the `district` source as before, including 404
 for zooms it does not draw.
 
+OS OpenMap Local (`openmaplocal`, imported by
+[go-uk-maps-import](https://github.com/db-tech-uk/go-uk-maps-import) with
+`-products openmaplocal`) is a second basemap, at zooms 12 to 17. It is drawn
+by District's renderer and styles: its features take District's styles, and
+its own have styles to match: functional sites (school grounds, hospital
+sites, stations) as a pale tint by theme, important buildings in a darker
+building fill, and car charging points as a small dot from zoom 16. Its
+labels are decided from its own data and stored apart from District's (see
+Labels).
+
 Vector overlays draw products imported by
 [go-uk-maps-import](https://github.com/db-tech-uk/go-uk-maps-import) with
 `-products boundaryline,openrivers`, on transparent tiles:
@@ -94,7 +104,7 @@ Vector overlays draw products imported by
 - `openrivers` draws watercourse links in the basemap's water blue, wider as
   you zoom in and for tidal rivers; links through lakes are not drawn.
 
-Every source is drawn: District and its overlays.
+Every source is drawn: the two basemaps and the overlays.
 
 ### Requests
 
@@ -122,8 +132,10 @@ Map sources are opt in. To go back to the District map alone, restart the
 server without `-sources`: `GET /sources` then lists `district` alone,
 `GET /tiles/district/…` and `GET /{z}/{x}/{y}.png` serve it as before, and
 every other source's tiles are 404 Not Found. Viewers that read `/sources`
-show the District map alone. The other products' databases (`boundaryline_…`,
-`openrivers_…`) can stay, unused, or be removed without affecting District.
+show the District map alone. The other products' databases (`openmaplocal_…`,
+`boundaryline_…`, `openrivers_…`) can stay, unused, or be removed without
+affecting District. To offer District without OpenMap Local, leave it out of
+the sources file.
 
 ### Labels
 

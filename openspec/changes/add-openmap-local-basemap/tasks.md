@@ -51,10 +51,10 @@
 
 ## 5. Tile server: the source
 
-- [ ] 5.1 Accept the product `openmaplocal` for basemap sources only; an
+- [x] 5.1 Accept the product `openmaplocal` for basemap sources only; an
   OpenMap Local overlay is refused at startup, naming the source
-- [ ] 5.2 Add OpenMap Local to `resources/sources.example.json`, after District
-- [ ] 5.3 Draw sample tiles over Rochdale at zooms 12 to 17 from the SD test
+- [x] 5.2 Add OpenMap Local to `resources/sources.example.json`, after District
+- [x] 5.3 Draw sample tiles over Rochdale at zooms 12 to 17 from the SD test
   import and compare them with District's, checking the styles match and the
   new features show
 

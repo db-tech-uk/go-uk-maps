@@ -22,13 +22,14 @@ const (
 		WHERE f_geometry_column = 'ogc_geom' AND f_table_schema IN (?)`
 )
 
-// detectSpatialSchema reports whether every layer table's ogc_geom column is
+// detectSpatialSchema reports whether the ogc_geom column of every table of
+// the layers (every basemap's, see Config.SpatialLayers) is
 // declared with SRID, which the importer only does together with creating the
 // spatial index. Spatial filtering compares ogc_geom against a box tagged with
 // SRID, and the database rejects mixing SRIDs, so it is only safe to enable
 // when every column matches; otherwise tiles keep using GRIDREF filtering.
-func detectSpatialSchema(db *sqlx.DB, engine, query string) bool {
-	q, args, err := sqlx.In(query, SRID, LayerTypes)
+func detectSpatialSchema(db *sqlx.DB, engine, query string, layers []string) bool {
+	q, args, err := sqlx.In(query, SRID, layers)
 	if err != nil {
 		logSpatialFallback(engine, fmt.Sprintf("could not build schema check: %v", err))
 		return false
