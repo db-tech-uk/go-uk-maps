@@ -20,13 +20,13 @@
 
 ## 2. Tile server: a product profile for the vector renderer
 
-- [ ] 2.1 Add the basemap profile (layer prefix, layers drawn, feature code
+- [x] 2.1 Add the basemap profile (layer prefix, layers drawn, feature code
   mapping, label namespace) with District's profile as the default
-- [ ] 2.2 Carry the profile on `TileRequest`; make `layerdata` build table names
+- [x] 2.2 Carry the profile on `TileRequest`; make `layerdata` build table names
   from it and read only its layers
-- [ ] 2.3 Make the District drawing in `api` the drawing of a profile, District's
+- [x] 2.3 Make the District drawing in `api` the drawing of a profile, District's
   profile giving exactly today's requests
-- [ ] 2.4 Check District's tiles are byte for byte unchanged against the
+- [x] 2.4 Check District's tiles are byte for byte unchanged against the
   deployed v1.3.0 build (the 26 tile comparison used for the v1.3.0 deploy)
 
 ## 3. Tile server: OpenMap Local's styles

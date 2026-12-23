@@ -7,6 +7,8 @@ import (
 	"github.com/db-tech-uk/go-geos-draw/geom"
 	"github.com/db-tech-uk/go-nationalgrid"
 	"github.com/twpayne/go-geos"
+
+	"go-uk-maps/basemap"
 )
 
 type TileRequest struct {
@@ -28,6 +30,19 @@ type TileRequest struct {
 	// background fill or grid, to be stacked over a basemap. Never read from a
 	// request body.
 	Overlay bool `json:"-"`
+
+	// Profile is the product drawn: nil is District. Never read from a
+	// request body.
+	Profile *basemap.Profile `json:"-"`
+}
+
+// Basemap is the product the request draws: its Profile, or District.
+func (r TileRequest) Basemap() basemap.Profile {
+	if r.Profile == nil {
+		return basemap.District
+	}
+
+	return *r.Profile
 }
 
 // Request limits. The tile image is allocated at TileWidth x TileHeight pixels,
