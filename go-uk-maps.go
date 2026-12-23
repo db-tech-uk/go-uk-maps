@@ -5,12 +5,15 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"sort"
+	"strings"
 	"time"
 
 	"github.com/db-tech-uk/go-logger/logger"
 	_ "github.com/go-sql-driver/mysql"
 
 	"go-uk-maps/api"
+	"go-uk-maps/basemap"
 	"go-uk-maps/database"
 	"go-uk-maps/globvar"
 	"go-uk-maps/labelblocks"
@@ -54,7 +57,9 @@ func main() {
 	labelsWorkers := 4
 	flag.StringVar(&labelsPrewarm, "labels-prewarm", "", "decide and store the labels of an area, minE,minN,maxE,maxN (National Grid metres), or all (the 100km squares with data), then exit")
 	flag.IntVar(&labelsWorkers, "labels-workers", labelsWorkers, "label blocks decided at once by -labels-prewarm")
-	flag.BoolVar(&labelsClear, "labels-clear", false, "forget all stored label blocks (after importing the map data again), then exit")
+	flag.BoolVar(&labelsClear, "labels-clear", false, "forget the stored label blocks of -labels-source (after importing its map data again), then exit")
+	labelsSource := basemap.District.ID
+	flag.StringVar(&labelsSource, "labels-source", labelsSource, "the basemap whose labels -labels-prewarm and -labels-clear work on: "+strings.Join(profileIDs(), ", "))
 
 	var sourcesFile string
 	flag.StringVar(&sourcesFile, "sources", "", "a JSON file listing the map sources to serve (see resources/sources.example.json); without it, the District map alone")
@@ -102,10 +107,17 @@ func main() {
 		}
 	}
 
+	labelsProfile, ok := basemap.Profiles[labelsSource]
+	if !ok {
+		fmt.Fprintf(os.Stderr, "-labels-source %q: the basemaps with labels are %s\n", labelsSource, strings.Join(profileIDs(), ", "))
+		logger.Stop()
+		os.Exit(2)
+	}
+
 	db := database.Start(dbConfig)
 
 	if labelsClear || labelsPrewarm != "" {
-		os.Exit(runLabels(db, labelsClear, labelsPrewarm, labelsWorkers))
+		os.Exit(runLabels(db, labelsProfile, labelsClear, labelsPrewarm, labelsWorkers))
 	}
 
 	// Start our api
@@ -120,10 +132,10 @@ func main() {
 	gracefulExit()
 }
 
-// runLabels clears or prewarms the stored label blocks, returning the exit
-// code.
-func runLabels(db database.StorageEngine, clearBlocks bool, prewarm string, workers int) int {
-	blocks := labelblocks.New(db)
+// runLabels clears or prewarms a basemap's stored label blocks, returning
+// the exit code.
+func runLabels(db database.StorageEngine, profile basemap.Profile, clearBlocks bool, prewarm string, workers int) int {
+	blocks := labelblocks.New(db, profile)
 
 	if clearBlocks {
 		if err := blocks.Clear(); err != nil {
@@ -132,13 +144,13 @@ func runLabels(db database.StorageEngine, clearBlocks bool, prewarm string, work
 
 			return 1
 		}
-		logger.Log(logger.LVL_APP, "label blocks cleared")
+		logger.Log(logger.LVL_APP, fmt.Sprintf("%s label blocks cleared", profile.Name))
 	}
 
 	if prewarm != "" {
 		// "all": the whole National Grid, the 100km squares with data only
 		minE, minN, maxE, maxN := 0.0, 0.0, 700000.0, 1300000.0
-		include := labelblocks.DataSquares(db)
+		include := labelblocks.DataSquares(db, profile)
 
 		if prewarm != "all" {
 			include = nil
@@ -162,6 +174,18 @@ func runLabels(db database.StorageEngine, clearBlocks bool, prewarm string, work
 	logger.Stop()
 
 	return 0
+}
+
+// profileIDs are the basemaps with labels, sorted.
+func profileIDs() []string {
+	ids := make([]string, 0, len(basemap.Profiles))
+	for id := range basemap.Profiles {
+		ids = append(ids, id)
+	}
+
+	sort.Strings(ids)
+
+	return ids
 }
 
 // defaultPort is the database port for an engine when -dbport is not given:

@@ -16,7 +16,7 @@ import (
 // vector overlay product.
 func buildSource(d sources.Def) (sources.DrawFunc, error) {
 	if d.Product == sources.ProductDistrict {
-		return drawBasemap(basemap.District, labelBlocks), nil
+		return drawBasemap(basemap.District, labelsFor(basemap.District)), nil
 	}
 
 	return buildOverlay(d)

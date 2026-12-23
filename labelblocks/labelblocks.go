@@ -16,6 +16,10 @@
 // and on blocks decided before it in a fixed order: they are the same
 // whichever tile asks, and whenever. Blocks are decided when first needed (or
 // ahead, see Prewarm), kept in memory and stored in the database.
+//
+// Each basemap has a service of its own, deciding labels from its product's
+// layers and storing them under its label namespace (basemap.Profile), so one
+// basemap's labels never change another's.
 package labelblocks
 
 import (
@@ -33,6 +37,7 @@ import (
 	"github.com/twpayne/go-geos"
 
 	apitypes "go-uk-maps/api/types"
+	"go-uk-maps/basemap"
 	"go-uk-maps/database"
 	"go-uk-maps/layerdata"
 	"go-uk-maps/makeimage"
@@ -65,7 +70,8 @@ const (
 )
 
 // labelLayers are the layers with labels, or with symbols labels keep clear
-// of (roundabouts' dots).
+// of (roundabouts' dots), by District's names: a product without one of them,
+// as OpenMap Local has no spot heights, is decided from the rest.
 var labelLayers = []string{"road", "motorway_junction", "railway_station", "named_place", "spot_height", "roundabout"}
 
 // Key names a block: its zoom and position, in blocks from the origin.
@@ -87,10 +93,11 @@ func mod2(v int64) int64 {
 	return ((v % 2) + 2) % 2
 }
 
-// Service decides, keeps and stores label blocks.
+// Service decides, keeps and stores one basemap's label blocks.
 type Service struct {
-	db    database.StorageEngine
-	store store
+	db      database.StorageEngine
+	store   store
+	profile basemap.Profile
 
 	mu       sync.Mutex
 	mem      *lru
@@ -106,18 +113,35 @@ type call struct {
 	err    error
 }
 
-// New starts a service over db. Blocks are stored in the database if it is
-// MySQL (see newMySQLStore), and kept in memory only otherwise.
-func New(db database.StorageEngine) *Service {
+// New starts a service for a basemap over db. Blocks are stored in the
+// database if it is MySQL (see newMySQLStore), and kept in memory only
+// otherwise.
+func New(db database.StorageEngine, profile basemap.Profile) *Service {
 	s := &Service{
 		db:       db,
 		store:    newStore(db),
+		profile:  profile,
 		mem:      newLRU(4096),
 		inFlight: make(map[string]*call),
 	}
 	s.decide = s.decideBlock
 
 	return s
+}
+
+// name is a block's name in the store: its key, after the basemap's label
+// namespace. District's namespace is empty, so its blocks keep the names
+// they were stored under before namespaces.
+func (s *Service) name(k Key) string {
+	return namespaced(s.profile.LabelNamespace, k.String())
+}
+
+func namespaced(namespace, key string) string {
+	if namespace == "" {
+		return key
+	}
+
+	return namespace + "|" + key
 }
 
 // Labels returns the labels reaching the box (global pixels at zoom), in
@@ -171,7 +195,7 @@ func footprintReaches(ring [][2]float64, box *geos.Geom) bool {
 // Block returns a block's labels: kept, stored, or decided now (once, however
 // many ask at the same time).
 func (s *Service) Block(k Key) ([]makeimage.StoredLabel, error) {
-	name := k.String()
+	name := s.name(k)
 
 	s.mu.Lock()
 	if labels, ok := s.mem.get(name); ok {
@@ -204,7 +228,7 @@ func (s *Service) Block(k Key) ([]makeimage.StoredLabel, error) {
 // load reads a block from the store, or decides and stores it.
 func (s *Service) load(k Key) ([]makeimage.StoredLabel, error) {
 	if s.store != nil {
-		if data, ok, err := s.store.get(k.String()); err == nil && ok {
+		if data, ok, err := s.store.get(s.name(k)); err == nil && ok {
 			if labels, err := decode(data); err == nil {
 				return labels, nil
 			}
@@ -252,7 +276,7 @@ func (s *Service) load(k Key) ([]makeimage.StoredLabel, error) {
 
 	if s.store != nil {
 		if data, err := encode(labels); err == nil {
-			_ = s.store.put(k.String(), data) // kept in memory anyway
+			_ = s.store.put(s.name(k), data) // kept in memory anyway
 		}
 	}
 
@@ -281,6 +305,7 @@ func (s *Service) decideBlock(k Key, prior []makeimage.StoredLabel) ([]makeimage
 		Layers:     labelLayers,
 		Format:     "png",
 		LabelsOnly: true,
+		Profile:    &s.profile,
 	}
 	r.TileGeom = geos.NewGeomFromBounds(0, 0, size, size)
 

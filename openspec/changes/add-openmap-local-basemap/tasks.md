@@ -42,11 +42,11 @@
 
 ## 4. Tile server: labels per source
 
-- [ ] 4.1 Make `labelblocks` take the profile: its label layers and a namespace
+- [x] 4.1 Make `labelblocks` take the profile: its label layers and a namespace
   in the block key, District's empty so its stored keys are unchanged
-- [ ] 4.2 Add `-labels-source` to `-labels-prewarm` and `-labels-clear`
+- [x] 4.2 Add `-labels-source` to `-labels-prewarm` and `-labels-clear`
   (default `district`); clearing one source leaves the other's blocks
-- [ ] 4.3 Test: labels crossing an OpenMap Local tile edge are drawn alike by
+- [x] 4.3 Test: labels crossing an OpenMap Local tile edge are drawn alike by
   both tiles; clearing OpenMap Local's labels leaves District's
 
 ## 5. Tile server: the source

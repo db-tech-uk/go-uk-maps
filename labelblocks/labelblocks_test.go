@@ -4,10 +4,13 @@ import (
 	"fmt"
 	"reflect"
 	"sort"
+	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 
+	"go-uk-maps/basemap"
 	"go-uk-maps/makeimage"
 )
 
@@ -216,5 +219,104 @@ func TestLRU(t *testing.T) {
 		if _, ok := c.get(key); ok != want {
 			t.Errorf("%s kept = %v, want %v", key, ok, want)
 		}
+	}
+}
+
+// District's blocks keep the names they were stored under before
+// namespaces; another basemap's are named after its namespace.
+func TestBlockNamesPerBasemap(t *testing.T) {
+	k := Key{Zoom: LabelZoom, BX: 3, BY: -2}
+
+	district := &Service{profile: basemap.District}
+	if got, want := district.name(k), Version+"|4|3|-2"; got != want {
+		t.Errorf("District block %q, want %q", got, want)
+	}
+
+	oml := &Service{profile: basemap.OpenMapLocal}
+	if got, want := oml.name(k), "openmaplocal|"+Version+"|4|3|-2"; got != want {
+		t.Errorf("OpenMap Local block %q, want %q", got, want)
+	}
+}
+
+// fakeStore keeps blocks in memory, clearing by namespace as the MySQL store
+// does.
+type fakeStore struct {
+	blocks  map[string][]byte
+	cleared []string
+}
+
+func (f *fakeStore) get(key string) ([]byte, bool, error) {
+	b, ok := f.blocks[key]
+
+	return b, ok, nil
+}
+
+func (f *fakeStore) put(key string, data []byte) error {
+	f.blocks[key] = data
+
+	return nil
+}
+
+func (f *fakeStore) clear(namespace string) error {
+	f.cleared = append(f.cleared, namespace)
+
+	for k := range f.blocks {
+		ns, _, _ := strings.Cut(k, "|")
+		if _, err := strconv.Atoi(ns); (err == nil) == (namespace == "") && (namespace == "" || ns == namespace) {
+			delete(f.blocks, k)
+		}
+	}
+
+	return nil
+}
+
+// Two basemaps' services share a store, each storing and clearing its own
+// blocks alone.
+func TestBasemapsKeptApart(t *testing.T) {
+	st := &fakeStore{blocks: map[string][]byte{}}
+
+	district := testService(fakeDecide)
+	district.store, district.profile = st, basemap.District
+
+	oml := testService(fakeDecide)
+	oml.store, oml.profile = st, basemap.OpenMapLocal
+
+	k := Key{Zoom: LabelZoom}
+	for _, s := range []*Service{district, oml} {
+		if _, err := s.Block(k); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if _, ok := st.blocks[district.name(k)]; !ok {
+		t.Fatal("District's block was not stored")
+	}
+
+	if _, ok := st.blocks[oml.name(k)]; !ok {
+		t.Fatal("OpenMap Local's block was not stored")
+	}
+
+	if err := oml.Clear(); err != nil {
+		t.Fatal(err)
+	}
+
+	if !reflect.DeepEqual(st.cleared, []string{"openmaplocal"}) {
+		t.Errorf("cleared %q, want OpenMap Local's namespace", st.cleared)
+	}
+
+	if _, ok := st.blocks[oml.name(k)]; ok {
+		t.Error("OpenMap Local's block was kept")
+	}
+
+	if _, ok := st.blocks[district.name(k)]; !ok {
+		t.Error("clearing OpenMap Local's labels cleared District's")
+	}
+
+	if err := district.Clear(); err != nil {
+		t.Fatal(err)
+	}
+
+	if st.cleared[1] != "" || len(st.blocks) != 0 {
+		t.Errorf("District cleared %q, leaving %v", st.cleared[1], st.blocks)
 	}
 }
