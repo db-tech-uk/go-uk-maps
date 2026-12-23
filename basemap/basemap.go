@@ -167,3 +167,9 @@ var District = Profile{
 		LayerWoodland,
 	},
 }
+
+// Profiles are the products the District renderer draws, by ID.
+var Profiles = map[string]Profile{
+	District.ID:     District,
+	OpenMapLocal.ID: OpenMapLocal,
+}

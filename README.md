@@ -152,6 +152,16 @@ forget the stored labels with `-labels-clear` (then prewarm again if wanted):
 ./go-uk-maps -dbengine mysql -dbhost 127.0.0.1 -dbport 3308 -labels-clear
 ```
 
+Each basemap has its own labels, decided from its own data and stored apart
+from the others'. `-labels-prewarm` and `-labels-clear` work on District's
+unless `-labels-source` names another basemap; clearing one basemap's labels
+leaves the others':
+
+```
+./go-uk-maps -v -dbengine mysql -dbhost 127.0.0.1 -dbport 3308 -labels-source openmaplocal -labels-prewarm all -labels-workers 16
+./go-uk-maps -dbengine mysql -dbhost 127.0.0.1 -dbport 3308 -labels-source openmaplocal -labels-clear
+```
+
 Changes to how labels are placed or styled must change `labelblocks.Version`,
 so labels stored before are not used.
 

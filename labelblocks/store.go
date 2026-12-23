@@ -18,7 +18,9 @@ import (
 type store interface {
 	get(key string) ([]byte, bool, error)
 	put(key string, data []byte) error
-	clear() error
+
+	// clear forgets the blocks of a label namespace (see namespaced).
+	clear(namespace string) error
 }
 
 // labelsSchema is the database blocks are stored in, beside the layer
@@ -86,14 +88,23 @@ func (s *mysqlStore) put(key string, data []byte) error {
 	return err
 }
 
-func (s *mysqlStore) clear() error {
-	_, err := s.db.ExecContext(context.Background(), "TRUNCATE TABLE "+labelsSchema+".label_blocks")
+// clear deletes a namespace's blocks. District's, with no namespace, are
+// those named from a version number ("6|4|..."); another namespace's are
+// named from it ("openmaplocal|6|4|...").
+func (s *mysqlStore) clear(namespace string) error {
+	cond, arg := "block_key REGEXP ?", "^[0-9]+[|]"
+	if namespace != "" {
+		cond, arg = "block_key LIKE ?", namespace+"|%"
+	}
+
+	_, err := s.db.ExecContext(context.Background(), "DELETE FROM "+labelsSchema+".label_blocks WHERE "+cond, arg)
 
 	return err
 }
 
-// Clear forgets every stored and kept block: run it after the map data is
-// imported again, as blocks are decided from the data.
+// Clear forgets the basemap's stored and kept blocks, leaving other
+// basemaps': run it after its map data is imported again, as blocks are
+// decided from the data.
 func (s *Service) Clear() error {
 	s.mu.Lock()
 	s.mem = newLRU(s.mem.capacity)
@@ -103,7 +114,7 @@ func (s *Service) Clear() error {
 		return nil
 	}
 
-	return s.store.clear()
+	return s.store.clear(s.profile.LabelNamespace)
 }
 
 // lru keeps the most recently used blocks in memory.

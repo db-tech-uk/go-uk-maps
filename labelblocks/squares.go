@@ -6,14 +6,15 @@ import (
 
 	"github.com/db-tech-uk/go-nationalgrid"
 
+	"go-uk-maps/basemap"
 	"go-uk-maps/database"
 )
 
 // DataSquares returns a filter including only areas that meet a 100km
-// National Grid square with map data (a road table), so prewarming the whole
-// grid skips the open sea. It returns nil, including everything, if the
-// squares cannot be listed.
-func DataSquares(db database.StorageEngine) func(minE, minN, maxE, maxN float64) bool {
+// National Grid square with the basemap's map data (a road table), so
+// prewarming the whole grid skips the open sea. It returns nil, including
+// everything, if the squares cannot be listed.
+func DataSquares(db database.StorageEngine, profile basemap.Profile) func(minE, minN, maxE, maxN float64) bool {
 	m, ok := db.(*database.MySQL)
 	if !ok || m.DB == nil {
 		return nil
@@ -21,7 +22,7 @@ func DataSquares(db database.StorageEngine) func(minE, minN, maxE, maxN float64)
 
 	var tables []string
 	if err := m.DB.SelectContext(context.Background(), &tables,
-		"SELECT table_name FROM information_schema.tables WHERE table_schema = 'road'"); err != nil || len(tables) == 0 {
+		"SELECT table_name FROM information_schema.tables WHERE table_schema = ?", profile.Table(basemap.LayerRoad)); err != nil || len(tables) == 0 {
 		return nil
 	}
 

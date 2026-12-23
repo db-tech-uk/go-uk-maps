@@ -3,9 +3,11 @@ package api
 import (
 	"fmt"
 	"net/http"
+	"sync"
 
 	"github.com/db-tech-uk/go-logger/logger"
 
+	"go-uk-maps/basemap"
 	"go-uk-maps/database"
 	"go-uk-maps/httpserver"
 	"go-uk-maps/labelblocks"
@@ -13,18 +15,36 @@ import (
 )
 
 var (
-	HttpPort    string = "8080"
-	db          database.StorageEngine
-	labelBlocks *labelblocks.Service
-	registry    *sources.Registry
+	HttpPort string = "8080"
+	db       database.StorageEngine
+	registry *sources.Registry
+
+	// labelServices are the basemaps' label services, by product (see
+	// labelsFor).
+	labelServices = map[string]*labelblocks.Service{}
+	labelsMu      sync.Mutex
 )
+
+// labelsFor is a basemap's label service, one per product, made when first
+// asked for.
+func labelsFor(profile basemap.Profile) *labelblocks.Service {
+	labelsMu.Lock()
+	defer labelsMu.Unlock()
+
+	s, ok := labelServices[profile.ID]
+	if !ok {
+		s = labelblocks.New(db, profile)
+		labelServices[profile.ID] = s
+	}
+
+	return s
+}
 
 // Start serves the map sources defs, which must have been checked (see
 // sources.Load and sources.Default).
 func Start(dbcn database.StorageEngine, defs []sources.Def) error {
 	// Assign db to local var
 	db = dbcn
-	labelBlocks = labelblocks.New(db)
 
 	reg, err := sources.NewRegistry(defs, buildSource)
 	if err != nil {
