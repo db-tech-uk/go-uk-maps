@@ -2,19 +2,19 @@
 
 ## 1. Importer: the openmaplocal product (go-uk-maps-import)
 
-- [ ] 1.1 Add the `openmaplocal` product: OS downloads API product
+- [x] 1.1 Add the `openmaplocal` product: OS downloads API product
   `OpenMapLocal`, shapefile downloads for every area but GB, MD5 checked, and
   `openmaplocal` accepted by `-products`
-- [ ] 1.2 Let a layer's source be a pattern (`*_Building.shp`), importing every
+- [x] 1.2 Let a layer's source be a pattern (`*_Building.shp`), importing every
   square's matching file into the one layer, with tests on two squares
-- [ ] 1.3 Define OpenMap Local's layers (District's shared layers less
+- [x] 1.3 Define OpenMap Local's layers (District's shared layers less
   administrative boundaries, ornaments and spot heights, plus
   `important_building` and `car_charging_point`) with their columns, adding
   database types for `BUILDGTHEM`, `SITETHEME`, `TYPE`, `RATEDVOLT` and
   `CHARGEMETH`; stored whole per sub-square (`products.Whole`)
-- [ ] 1.4 Counts: `-countsonly -products openmaplocal` reports each
+- [x] 1.4 Counts: `-countsonly -products openmaplocal` reports each
   `openmaplocal_` layer's rows
-- [ ] 1.5 Test import of square SD into a scratch database: check row counts
+- [x] 1.5 Test import of square SD into a scratch database: check row counts
   against the shapefiles' record counts and measure the size, to estimate the
   GB import
 
