@@ -93,13 +93,21 @@ style code:
 
 - **Shared layers:** plus 10,000, giving District's code, so District's style
   table applies unchanged.
-- **Functional sites:** an explicit table from OpenMap Local's codes to
-  District's functional site codes, built from the two products' class names
-  (`CLASSIFICA`) during implementation; a code with no District equivalent
-  takes District's generic functional site style.
+- **Road classes District lacks:** Local Access Road (15761), Restricted Local
+  Access Road (15762) and Guided Busway (15797) take District's private road
+  style; the restricted roundabout (15709) its private road roundabout.
+- **Functional sites:** District's are points with icons, which it does not
+  draw, so it has no area style to borrow. OpenMap Local's are site areas, in
+  five themes (air, education, medical care, road and water transport), each
+  styled by its own code: a pale tint, with no outline, drawn first, under
+  everything (decided with the user). A code with no theme takes a generic
+  tint.
 - **Important buildings and car charging points:** new style codes of their
   own: important buildings a darker fill than ordinary buildings, in
-  District's building outline; car charging points a small symbol from zoom 16.
+  District's building outline; car charging points a small dot from zoom 16,
+  through the profile's least zoom per layer (`MinZoom`).
+- **Fallback:** a code with no style found takes its layer's usual style, so a
+  code only some squares have draws a tile rather than refusing it.
 
 The mapping lives in the OpenMap Local profile, so District's codes and the
 style table are untouched.
@@ -138,9 +146,14 @@ are as before. OpenMap Local's blocks are `openmaplocal|…`.
 - **Label decisions.** [Risk] A new label namespace starts empty, so the first
   views of OpenMap Local decide labels on the fly, slowly at zoom 12. →
   Prewarm OpenMap Local's labels after import, as District's were.
-- **Functional site mapping.** [Trade-off] Codes with no District equivalent
-  take a generic style. → They are listed during implementation, so a
-  specific style can be added where one matters.
+- **Building detail at low zooms.** [Trade-off] At zooms 12 to 15 OpenMap
+  Local's buildings are so small that their outlines swamp their fill, and
+  built-up areas look grey where District's grouped blocks look peach. →
+  Drawn as District's style draws buildings for now; thinner outlines at low
+  zooms can follow.
+- **Codes only some squares have.** [Risk] The code mapping was checked
+  against every code in squares SD and SE. → A code with no style takes its
+  layer's usual style; the GB import is checked for unstyled codes.
 
 ## Migration Plan
 

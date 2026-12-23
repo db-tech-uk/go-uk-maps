@@ -55,8 +55,13 @@ with styles of their own that fit District's look.
 
 #### Scenario: Functional site
 - **WHEN** a tile includes a functional site, such as a hospital site
-- **THEN** its area is drawn in the style District uses for the same kind of
-  site
+- **THEN** its area is filled with a pale tint for its theme (education,
+  medical care or transport), under the other features
+
+#### Scenario: Road class District does not have
+- **WHEN** a tile includes a Local Access Road, a Restricted Local Access Road
+  or a Guided Busway, which District does not have
+- **THEN** it is drawn in District's private road style
 
 #### Scenario: Car charging point
 - **WHEN** a tile at zoom 16 or 17 includes a car charging point

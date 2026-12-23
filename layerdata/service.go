@@ -133,6 +133,7 @@ var pointLayers = map[string]bool{
 	layerRailwayStation:   true,
 	layerRoundabout:       true,
 	layerSpotHeight:       true,
+	layerCarChargingPoint: true,
 }
 
 // fetchArea is the box a layer is fetched for, with the grid squares it
@@ -399,6 +400,8 @@ func getDBParams(layerType, geomFn string) (string, string) {
 	switch layerType {
 	case layerAdministrativeBoundary,
 		layerBuilding,
+		layerImportantBuilding,
+		layerCarChargingPoint,
 		layerElectricityTransmissionLine,
 		layerForeshore,
 		layerGlasshouse,

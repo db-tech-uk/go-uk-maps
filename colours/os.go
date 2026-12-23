@@ -55,4 +55,13 @@ var (
 	// Text: place names, minor street names, station names.
 	OsText       = color.RGBA{0x00, 0x00, 0x00, 0xFF}
 	OsSpotHeight = color.RGBA{0x94, 0x69, 0x23, 0xFF}
+
+	// OS OpenMap Local: important buildings, a darker building fill;
+	// functional sites, pale tints by theme; car charging points.
+	OsImportantBuilding = color.RGBA{0xF2, 0xC4, 0x93, 0xFF}
+	OsSiteEducation     = color.RGBA{0xF6, 0xF0, 0xD4, 0xFF}
+	OsSiteMedical       = color.RGBA{0xF8, 0xE4, 0xE4, 0xFF}
+	OsSiteTransport     = color.RGBA{0xEA, 0xE8, 0xF0, 0xFF}
+	OsSiteOther         = color.RGBA{0xEE, 0xEE, 0xE8, 0xFF}
+	OsChargingPoint     = color.RGBA{0x00, 0xA8, 0x84, 0xFF}
 )

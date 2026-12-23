@@ -28,6 +28,10 @@ type Profile struct {
 	// Available are the layers a request may name, by District's names.
 	Available []string
 
+	// MinZoom is the least web map zoom a layer is drawn at, for layers not
+	// drawn at every zoom. nil draws every layer at every zoom.
+	MinZoom map[string]int
+
 	// StyleCode turns a feature's code, in a layer, into the District code
 	// its style is found by. nil leaves codes as they are, as District's are.
 	StyleCode func(layer string, featCode int) int
@@ -45,6 +49,24 @@ func (p Profile) Table(layer string) string {
 // Has says whether a request may name the layer.
 func (p Profile) Has(layer string) bool {
 	return slices.Contains(p.Available, layer)
+}
+
+// LayersAt is the layers drawn at a web map zoom: nil, meaning Layers, when
+// every layer is drawn at every zoom.
+func (p Profile) LayersAt(zoom int) []string {
+	if len(p.MinZoom) == 0 {
+		return nil
+	}
+
+	layers := make([]string, 0, len(p.Layers))
+
+	for _, l := range p.Layers {
+		if least, ok := p.MinZoom[l]; !ok || zoom >= least {
+			layers = append(layers, l)
+		}
+	}
+
+	return layers
 }
 
 // Code is the District code a feature of the layer is styled by.
