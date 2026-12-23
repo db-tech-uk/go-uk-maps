@@ -7,6 +7,7 @@ import (
 
 	"github.com/db-tech-uk/go-logger/logger"
 
+	"go-uk-maps/basemap"
 	"go-uk-maps/overlay"
 	"go-uk-maps/sources"
 )
@@ -15,7 +16,7 @@ import (
 // vector overlay product.
 func buildSource(d sources.Def) (sources.DrawFunc, error) {
 	if d.Product == sources.ProductDistrict {
-		return drawDistrict, nil
+		return drawBasemap(basemap.District, labelBlocks), nil
 	}
 
 	return buildOverlay(d)

@@ -16,6 +16,7 @@ import (
 	"github.com/twpayne/go-geos"
 
 	"go-uk-maps/api/types"
+	"go-uk-maps/basemap"
 	"go-uk-maps/database"
 )
 
@@ -50,14 +51,14 @@ func GetLayerData(db database.StorageEngine, r types.TileRequest) ([]string, map
 		fmt.Sprintf("tileHeight %+v\n", tileHeight),
 	)
 
+	profile := r.Basemap()
+
 	if len(r.Layers) == 0 || reflect.DeepEqual(r.Layers, []string{"all"}) {
-		layersToLoad = defaultLayers
+		layersToLoad = profile.Layers
 	} else {
 		for _, q := range r.Layers {
-			for _, t := range database.LayerTypes {
-				if q == t {
-					layersToLoad = append(layersToLoad, t)
-				}
+			if profile.Has(q) {
+				layersToLoad = append(layersToLoad, q)
 			}
 		}
 	}
@@ -100,7 +101,7 @@ func GetLayerData(db database.StorageEngine, r types.TileRequest) ([]string, map
 	metresPerPixel := tileWidth / r.TileWidth
 
 	// Get the records relevant to the squares
-	records, err = getRecords(db, squares, targetTileGeom, layersToLoad, metresPerPixel, r.LabelsOnly)
+	records, err = getRecords(db, profile, squares, targetTileGeom, layersToLoad, metresPerPixel, r.LabelsOnly)
 	if err != nil {
 		return layersToLoad, records, err
 	}
@@ -171,7 +172,11 @@ const labelledRoadsOnly = " AND ((distname IS NOT NULL AND distname <> '') OR (r
 
 // With labelsOnly (see TileRequest.LabelsOnly), roads without a name or
 // number are left out and nothing is fetched from a margin.
-func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targetTileGeom *geos.Geom, layersToLoad []string, metresPerPixel float64, labelsOnly bool) (map[string][]LayerData, error) {
+//
+// Layers are named as District names them: the profile gives each layer's
+// name in the database, and the District code each feature is styled by, so
+// records come back as District's would.
+func getRecords(db database.StorageEngine, profile basemap.Profile, subSquaresMap map[string][]int, targetTileGeom *geos.Geom, layersToLoad []string, metresPerPixel float64, labelsOnly bool) (map[string][]LayerData, error) {
 	records := make(map[string][]LayerData)
 
 	labelMargin := labelMarginPixels * metresPerPixel
@@ -208,7 +213,9 @@ func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targe
 			extra = labelledRoadsOnly
 		}
 
-		if err := fetchInto(db, layerName, fields, orderBy, area, extra, seen, &items); err != nil {
+		table := profile.Table(layerName)
+
+		if err := fetchInto(db, table, fields, orderBy, area, extra, seen, &items); err != nil {
 			return records, err
 		}
 
@@ -217,9 +224,13 @@ func getRecords(db database.StorageEngine, subSquaresMap map[string][]int, targe
 		// roads with a name or number are also fetched from a margin around
 		// the tile (see makeimage.placeLabels).
 		if layerName == layerRoad && !labelsOnly {
-			if err := fetchInto(db, layerName, fields, orderBy, expandedArea(db, targetTileGeom, labelMargin), labelledRoadsOnly, seen, &items); err != nil {
+			if err := fetchInto(db, table, fields, orderBy, expandedArea(db, targetTileGeom, labelMargin), labelledRoadsOnly, seen, &items); err != nil {
 				return records, err
 			}
+		}
+
+		for i := range items {
+			items[i].FEATCODE = profile.Code(layerName, items[i].FEATCODE)
 		}
 
 		sortFeatures(items)

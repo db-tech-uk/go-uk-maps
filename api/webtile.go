@@ -10,6 +10,8 @@ import (
 	"github.com/db-tech-uk/go-nationalgrid"
 
 	"go-uk-maps/api/types"
+	"go-uk-maps/basemap"
+	"go-uk-maps/labelblocks"
 	"go-uk-maps/sources"
 	"go-uk-maps/webtile"
 )
@@ -42,47 +44,52 @@ func webTileHandler(w http.ResponseWriter, r *http.Request) {
 // by the server.
 var errBadTile = errors.New("bad tile request")
 
-// drawDistrict draws a Web Mercator tile of the District map from the
-// database, with its stored labels: the district source.
-func drawDistrict(tile webtile.Tile) (*image.RGBA, error) {
-	plan := webtile.NewPlan(tile)
-	east, north := plan.Centre()
+// drawBasemap makes the drawing of a basemap drawn by the District renderer:
+// a Web Mercator tile from the product's layers in the database, with labels
+// stored by blocks. District's profile draws the district source as it
+// always has.
+func drawBasemap(profile basemap.Profile, blocks *labelblocks.Service) sources.DrawFunc {
+	return func(tile webtile.Tile) (*image.RGBA, error) {
+		plan := webtile.NewPlan(tile)
+		east, north := plan.Centre()
 
-	tileRequest := types.TileRequest{
-		Location: nationalgrid.Location{
-			Type:   nationalgrid.OSGB36.String(),
-			LatLon: nationalgrid.LatLon{Lat: east, Lon: north},
-		},
-		TileWidth:  float64(plan.Width),
-		TileHeight: float64(plan.Height),
-		Zoom:       tile.RenderZoom(),
-		Format:     "png",
+		tileRequest := types.TileRequest{
+			Location: nationalgrid.Location{
+				Type:   nationalgrid.OSGB36.String(),
+				LatLon: nationalgrid.LatLon{Lat: east, Lon: north},
+			},
+			TileWidth:  float64(plan.Width),
+			TileHeight: float64(plan.Height),
+			Zoom:       tile.RenderZoom(),
+			Format:     "png",
+			Profile:    &profile,
+		}
+
+		if tile.Z < webtile.MinZoom || tile.Z > webtile.MaxZoom {
+			return nil, fmt.Errorf("%w: %w: the %s map is drawn at zooms %d to %d", errBadTile, errZoomNotServed, profile.Name, webtile.MinZoom, webtile.MaxZoom)
+		}
+
+		if err := tileRequest.Validate(); err != nil {
+			return nil, fmt.Errorf("%w: %w", errBadTile, err)
+		}
+
+		// labels decided once for the whole map (see labelblocks), so a label
+		// crossing a tile edge is drawn by both tiles alike
+		mpp := plan.MetresPerPixel
+		minX, minY := plan.West/mpp, -plan.North/mpp
+
+		labels, err := blocks.Labels(tile.RenderZoom(), minX, minY, minX+float64(plan.Width), minY+float64(plan.Height))
+		if err != nil {
+			return nil, err
+		}
+
+		source, err := makeTileWithLabels(db, tileRequest, labels)
+		if err != nil {
+			return nil, err
+		}
+
+		return plan.Resample(toRGBA(*source)), nil
 	}
-
-	if tile.Z < webtile.MinZoom || tile.Z > webtile.MaxZoom {
-		return nil, fmt.Errorf("%w: %w: the District map is drawn at zooms %d to %d", errBadTile, errZoomNotServed, webtile.MinZoom, webtile.MaxZoom)
-	}
-
-	if err := tileRequest.Validate(); err != nil {
-		return nil, fmt.Errorf("%w: %w", errBadTile, err)
-	}
-
-	// labels decided once for the whole map (see labelblocks), so a label
-	// crossing a tile edge is drawn by both tiles alike
-	mpp := plan.MetresPerPixel
-	minX, minY := plan.West/mpp, -plan.North/mpp
-
-	labels, err := labelBlocks.Labels(tile.RenderZoom(), minX, minY, minX+float64(plan.Width), minY+float64(plan.Height))
-	if err != nil {
-		return nil, err
-	}
-
-	source, err := makeTileWithLabels(db, tileRequest, labels)
-	if err != nil {
-		return nil, err
-	}
-
-	return plan.Resample(toRGBA(*source)), nil
 }
 
 func toRGBA(img image.Image) *image.RGBA {

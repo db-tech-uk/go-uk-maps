@@ -2,64 +2,34 @@ package layerdata
 
 import (
 	"database/sql"
+
+	"go-uk-maps/basemap"
 )
 
-// Layer names, as used for the database schemas.
+// Layer names, as used for the database schemas (see basemap).
 const (
-	layerAdministrativeBoundary      = "administrative_boundary"
-	layerBuilding                    = "building"
-	layerElectricityTransmissionLine = "electricity_transmission_line"
-	layerForeshore                   = "foreshore"
-	layerFunctionalSite              = "functional_site"
-	layerGlasshouse                  = "glasshouse"
-	layerMotorwayJunction            = "motorway_junction"
-	layerNamedPlace                  = "named_place"
-	layerOrnament                    = "ornament"
-	layerRailwayStation              = "railway_station"
-	layerRailwayTrack                = "railway_track"
-	layerRailwayTunnel               = "railway_tunnel"
-	layerRoad                        = "road"
-	layerRoadTunnel                  = "road_tunnel"
-	layerRoundabout                  = "roundabout"
-	layerSpotHeight                  = "spot_height"
-	layerSurfaceWaterArea            = "surface_water_area"
-	layerSurfaceWaterLine            = "surface_water_line"
-	layerTidalBoundary               = "tidal_boundary"
-	layerTidalWater                  = "tidal_water"
-	layerWoodland                    = "woodland"
+	layerAdministrativeBoundary      = basemap.LayerAdministrativeBoundary
+	layerBuilding                    = basemap.LayerBuilding
+	layerElectricityTransmissionLine = basemap.LayerElectricityTransmissionLine
+	layerForeshore                   = basemap.LayerForeshore
+	layerFunctionalSite              = basemap.LayerFunctionalSite
+	layerGlasshouse                  = basemap.LayerGlasshouse
+	layerMotorwayJunction            = basemap.LayerMotorwayJunction
+	layerNamedPlace                  = basemap.LayerNamedPlace
+	layerOrnament                    = basemap.LayerOrnament
+	layerRailwayStation              = basemap.LayerRailwayStation
+	layerRailwayTrack                = basemap.LayerRailwayTrack
+	layerRailwayTunnel               = basemap.LayerRailwayTunnel
+	layerRoad                        = basemap.LayerRoad
+	layerRoadTunnel                  = basemap.LayerRoadTunnel
+	layerRoundabout                  = basemap.LayerRoundabout
+	layerSpotHeight                  = basemap.LayerSpotHeight
+	layerSurfaceWaterArea            = basemap.LayerSurfaceWaterArea
+	layerSurfaceWaterLine            = basemap.LayerSurfaceWaterLine
+	layerTidalBoundary               = basemap.LayerTidalBoundary
+	layerTidalWater                  = basemap.LayerTidalWater
+	layerWoodland                    = basemap.LayerWoodland
 )
-
-var defaultLayers = []string{
-	layerAdministrativeBoundary,
-
-	layerWoodland,
-
-	layerSurfaceWaterArea,
-	layerSurfaceWaterLine,
-
-	layerTidalWater,
-	layerForeshore,
-	layerTidalBoundary,
-
-	layerBuilding,
-
-	layerElectricityTransmissionLine,
-	layerGlasshouse,
-	layerOrnament,
-	layerRailwayTrack,
-	layerRailwayTunnel,
-
-	layerRoundabout,
-	layerRoadTunnel,
-	layerRoad,
-	layerMotorwayJunction,
-
-	layerRailwayStation,
-
-	layerNamedPlace,
-
-	layerSpotHeight,
-}
 
 var layersToSimplify = []string{}
 
