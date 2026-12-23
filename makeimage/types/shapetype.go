@@ -123,6 +123,25 @@ var ShapeTypes = map[FeatCode]ShapeType{
 	// SpotHeight.shp
 	//nolint:misspell
 	FEAT_HEIGHTED_POINT: {colours.OsSpotHeight, colours.OsSpotHeight, POINT, "height", HEIGHTPOINT}, // Heighted Point : Point
+
+	// OS OpenMap Local's features with no District counterpart
+
+	// ImportantBuilding.shp: buildings such as schools and hospitals, in a
+	// darker fill than ordinary buildings, outlined as they are
+	FEAT_OML_IMPORTANT_BUILDING: {colours.OsBuildingOutline, colours.OsImportantBuilding, NO_LABEL, "building", LABEL},
+
+	// FunctionalSite.shp: the site's grounds, a pale tint by theme, under
+	// everything else
+	FEAT_OML_SITE_AIR_TRANSPORT:   {colours.OsSiteTransport, colours.OsSiteTransport, NO_LABEL, "site", LABEL},
+	FEAT_OML_SITE_EDUCATION:       {colours.OsSiteEducation, colours.OsSiteEducation, NO_LABEL, "site", LABEL},
+	FEAT_OML_SITE_MEDICAL_CARE:    {colours.OsSiteMedical, colours.OsSiteMedical, NO_LABEL, "site", LABEL},
+	FEAT_OML_SITE_ROAD_TRANSPORT:  {colours.OsSiteTransport, colours.OsSiteTransport, NO_LABEL, "site", LABEL},
+	FEAT_OML_SITE_WATER_TRANSPORT: {colours.OsSiteTransport, colours.OsSiteTransport, NO_LABEL, "site", LABEL},
+	FEAT_OML_SITE_OTHER:           {colours.OsSiteOther, colours.OsSiteOther, NO_LABEL, "site", LABEL},
+
+	// CarChargingPoint.shp: a small dot, a point with no label, as a
+	// roundabout is
+	FEAT_OML_CAR_CHARGING_POINT: {colours.OsSymbolOutline, colours.OsChargingPoint, POINT, "charging_point", LABEL},
 }
 
 func GetShapeType(f FeatCode) (ShapeType, error) {

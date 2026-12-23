@@ -29,6 +29,10 @@ const (
 	layerTidalBoundary               = basemap.LayerTidalBoundary
 	layerTidalWater                  = basemap.LayerTidalWater
 	layerWoodland                    = basemap.LayerWoodland
+
+	// OpenMap Local's own (see basemap.OpenMapLocal).
+	layerImportantBuilding = basemap.LayerImportantBuilding
+	layerCarChargingPoint  = basemap.LayerCarChargingPoint
 )
 
 var layersToSimplify = []string{}

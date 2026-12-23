@@ -86,12 +86,18 @@ var RenderTypes = map[string]RenderType{
 	"foreshore": {0.0, 1.0, 5.0},
 
 	"text": {0.0, 0.0, 0.0},
+
+	// OpenMap Local: functional site areas filled, with no outline of their
+	// own; car charging points a dot 8 pixels across at Zoom 4.
+	"site":           {0.0, 0.0, 5.0},
+	"charging_point": {0.1, 0.25, 1.0},
 }
 
 // Dots are the render types of points drawn as a dot (DotRadius, filled and
 // outlined): stations, spot heights and roundabouts. Other points are icons
 // or labels only (a motorway junction's number box, a place name).
 var Dots = map[string]bool{
+	"charging_point":           true,
 	"railway_station":          true,
 	"lrt_station":              true,
 	"lu_station":               true,

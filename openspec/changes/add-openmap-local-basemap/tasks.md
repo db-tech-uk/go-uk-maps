@@ -31,14 +31,14 @@
 
 ## 3. Tile server: OpenMap Local's styles
 
-- [ ] 3.1 Map OpenMap Local's codes for shared layers to District's (+10,000)
+- [x] 3.1 Map OpenMap Local's codes for shared layers to District's (+10,000)
   in its profile, with a test per layer
-- [ ] 3.2 Build the functional site table from the two products' class names;
-  list the codes with no District equivalent and give them District's generic
-  functional site style
-- [ ] 3.3 Add the important building style: a darker fill than ordinary
+- [x] 3.2 Style functional sites as a pale tint per theme (air, education,
+  medical care, road and water transport), under everything; a code with no
+  theme takes a generic tint (District has no area style for sites)
+- [x] 3.3 Add the important building style: a darker fill than ordinary
   buildings, in District's building outline
-- [ ] 3.4 Add the car charging point symbol, drawn from zoom 16
+- [x] 3.4 Add the car charging point symbol, drawn from zoom 16
 
 ## 4. Tile server: labels per source
 
@@ -61,7 +61,7 @@
 ## 6. Deploy and check
 
 - [ ] 6.1 Import `openmaplocal` into the maps instance (10.0.105.2:3308) and
-  check its row counts
+  check its row counts, and that every feature code in it has a style
 - [ ] 6.2 Prewarm OpenMap Local's labels
 - [ ] 6.3 Deploy the tile server with OpenMap Local in its sources; check
   `/sources` lists both basemaps and District's tiles are unchanged

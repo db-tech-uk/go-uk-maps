@@ -61,6 +61,7 @@ func drawBasemap(profile basemap.Profile, blocks *labelblocks.Service) sources.D
 			TileWidth:  float64(plan.Width),
 			TileHeight: float64(plan.Height),
 			Zoom:       tile.RenderZoom(),
+			Layers:     profile.LayersAt(tile.Z),
 			Format:     "png",
 			Profile:    &profile,
 		}

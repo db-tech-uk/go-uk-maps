@@ -110,6 +110,28 @@ const (
 	FEAT_HEIGHTED_POINT FeatCode = 25810 //nolint:misspell
 )
 
+// OS OpenMap Local's features with no District counterpart, by the codes
+// their styles are found by (see basemap.OpenMapLocal). The rest of its
+// features are styled by District's codes.
+const (
+	// ImportantBuilding.shp: one style for all its codes (15018 to 15028).
+	FEAT_OML_IMPORTANT_BUILDING FeatCode = 15018
+
+	// FunctionalSite.shp: site areas, a pale tint by theme.
+	FEAT_OML_SITE_AIR_TRANSPORT   FeatCode = 15809
+	FEAT_OML_SITE_EDUCATION       FeatCode = 15810
+	FEAT_OML_SITE_MEDICAL_CARE    FeatCode = 15811
+	FEAT_OML_SITE_ROAD_TRANSPORT  FeatCode = 15812
+	FEAT_OML_SITE_WATER_TRANSPORT FeatCode = 15813
+
+	// FEAT_OML_SITE_OTHER is not an OS code: it styles a functional site
+	// whose code had no theme here when this was written.
+	FEAT_OML_SITE_OTHER FeatCode = 95800
+
+	// CarChargingPoint.shp: one style for all its codes (15620 to 15629).
+	FEAT_OML_CAR_CHARGING_POINT FeatCode = 15620
+)
+
 func GetFeatCode(f int) (FeatCode, error) {
 	fc := FeatCode(f)
 
