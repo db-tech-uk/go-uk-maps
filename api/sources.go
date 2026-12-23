@@ -12,11 +12,11 @@ import (
 	"go-uk-maps/sources"
 )
 
-// buildSource makes a source's drawing function: the District map, or a
-// vector overlay product.
+// buildSource makes a source's drawing function: a basemap drawn by the
+// District renderer (District, OpenMap Local), or a vector overlay product.
 func buildSource(d sources.Def) (sources.DrawFunc, error) {
-	if d.Product == sources.ProductDistrict {
-		return drawBasemap(basemap.District, labelsFor(basemap.District)), nil
+	if profile, ok := basemap.Profiles[d.Product]; ok {
+		return drawBasemap(profile, labelsFor(profile)), nil
 	}
 
 	return buildOverlay(d)

@@ -39,6 +39,21 @@ type Config struct {
 	Schema        string
 	StorageFolder string
 	Timeout       int
+
+	// SpatialLayers are the layer databases whose tables must all be
+	// spatially indexed for tiles to be filtered by the index (see
+	// detectSpatialSchema): every basemap's layers. Empty means District's
+	// (LayerTypes).
+	SpatialLayers []string
+}
+
+// spatialLayers is the layers the spatial index check covers.
+func (c Config) spatialLayers() []string {
+	if len(c.SpatialLayers) == 0 {
+		return LayerTypes
+	}
+
+	return c.SpatialLayers
 }
 
 func (c Config) String() string {

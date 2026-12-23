@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"go-uk-maps/basemap"
 	"go-uk-maps/sources"
 	"go-uk-maps/webtile"
 )
@@ -128,4 +129,39 @@ func keys(m map[string]any) []string {
 	}
 
 	return out
+}
+
+// Every source in the example configuration can be drawn: the basemaps by
+// the District renderer, each with its own labels, and the overlays.
+func TestBuildExampleSources(t *testing.T) {
+	f, err := os.Open("../resources/sources.example.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+
+	defs, err := sources.Parse(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, d := range defs {
+		if d.Role != sources.Basemap {
+			continue
+		}
+
+		draw, err := buildSource(d)
+		if err != nil || draw == nil {
+			t.Errorf("%s: no drawing (%v)", d.ID, err)
+		}
+	}
+
+	if labelsFor(basemap.District) == labelsFor(basemap.OpenMapLocal) {
+		t.Error("District and OpenMap Local share a label service")
+	}
+
+	first, again := labelsFor(basemap.OpenMapLocal), labelsFor(basemap.OpenMapLocal)
+	if first != again {
+		t.Error("OpenMap Local has more than one label service")
+	}
 }

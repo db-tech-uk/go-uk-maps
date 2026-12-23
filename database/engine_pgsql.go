@@ -53,7 +53,7 @@ func (e *PgSQL) Connect() error {
 
 	// Attach
 	e.DB = db
-	e.spatial = detectSpatialSchema(db, "PgSQL", pgsqlSpatialSchemaQuery)
+	e.spatial = detectSpatialSchema(db, "PgSQL", pgsqlSpatialSchemaQuery, e.config.spatialLayers())
 
 	return nil
 }

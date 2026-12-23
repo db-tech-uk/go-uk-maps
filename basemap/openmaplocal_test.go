@@ -162,3 +162,22 @@ func TestLayersAt(t *testing.T) {
 		t.Errorf("District at zoom 12 names layers %v, want none (its own)", got)
 	}
 }
+
+// Tables are every basemap's layers, as the database names them, each once.
+func TestTables(t *testing.T) {
+	tables := Tables()
+
+	for _, want := range []string{"road", "spot_height", "openmaplocal_road", "openmaplocal_car_charging_point"} {
+		if !slices.Contains(tables, want) {
+			t.Errorf("tables lack %s", want)
+		}
+	}
+
+	if slices.Contains(tables, "openmaplocal_spot_height") {
+		t.Error("tables include a layer OpenMap Local lacks")
+	}
+
+	if len(tables) != len(District.Available)+len(OpenMapLocal.Available) {
+		t.Errorf("%d tables, want %d", len(tables), len(District.Available)+len(OpenMapLocal.Available))
+	}
+}

@@ -80,6 +80,9 @@ func main() {
 		Schema:        dbschema,
 		StorageFolder: dbfolder,
 		Timeout:       dbtimeout,
+
+		// the spatial index is used only if every basemap's tables have it
+		SpatialLayers: basemap.Tables(),
 	}
 
 	// Start our logger before anything logs: until logger.Start runs, ERROR and

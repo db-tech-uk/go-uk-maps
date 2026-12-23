@@ -10,6 +10,16 @@
     "attribution": "Contains OS data © Crown copyright and database right 2026"
   },
   {
+    "id": "openmaplocal",
+    "name": "OS OpenMap Local",
+    "role": "basemap",
+    "kind": "vector",
+    "product": "openmaplocal",
+    "zoom": [12, 17],
+    "version": 1,
+    "attribution": "Contains OS data © Crown copyright and database right 2026"
+  },
+  {
     "id": "boundaries",
     "name": "Boundaries",
     "role": "overlay",

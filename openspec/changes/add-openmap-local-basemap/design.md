@@ -131,6 +131,11 @@ are as before. OpenMap Local's blocks are `openmaplocal|…`.
   `district`.
 - The example configuration lists District, OpenMap Local, Boundaries and
   Rivers, in that order: District stays the default.
+- **The spatial index is checked on every basemap's tables.** Tiles are
+  filtered by the spatial index only if every layer table has it, which the
+  server checked on District's tables alone. It now checks District's and
+  OpenMap Local's (`basemap.Tables`), so OpenMap Local is never queried
+  through an index its tables lack; tables not yet imported are not counted.
 - The viewer needs no change: its basemap list appears with a second basemap,
   and switching keeps the centre and zoom (both basemaps serve 12 to 17).
 

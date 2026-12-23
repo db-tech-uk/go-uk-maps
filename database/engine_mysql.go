@@ -52,7 +52,7 @@ func (e *MySQL) Connect() error {
 
 	// Attach
 	e.DB = db
-	e.spatial = detectSpatialSchema(db, "MySQL", mysqlSpatialSchemaQuery)
+	e.spatial = detectSpatialSchema(db, "MySQL", mysqlSpatialSchemaQuery, e.config.spatialLayers())
 
 	return nil
 }
