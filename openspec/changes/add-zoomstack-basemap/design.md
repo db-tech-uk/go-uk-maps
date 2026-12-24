@@ -74,21 +74,25 @@ drawn at, and each layer stored for those zooms:
 |---|---|---|
 | land_low | z5-10 | land joined into one area per 100 km square, simplified to 100 m |
 | land | z11+ | areas, clipped to 10 km sub-squares |
-| roads_national_low | z7-10 | lines per 100 km square, simplified to 50 m |
+| roads_national_low | z7-10 | lines merged per 100 km square by class, number and level, simplified to 50 m |
 | roads_national, roads_regional, roads_local, rail, contours | z10+ | lines, clipped to 10 km sub-squares |
-| surfacewater, woodland, urban_areas: National | zoomed out | areas per 100 km square |
+| surfacewater, woodland, urban_areas: National | zoomed out | areas per 100 km square, simplified to 50 m |
 | surfacewater, woodland, urban_areas: Regional, Local | further in | areas, clipped to 10 km sub-squares |
-| waterlines: National and Regional / District / Local, MHW, MLW | z9-11 / z11-14 / z14+ | lines: 100 km squares / 10 km / 10 km |
+| waterlines: National and Regional / District / Local, MHW, MLW | z9-10 / z11-13 / z14+ | lines: 100 km squares, simplified to 25 m / 10 km / 10 km |
 | names_major (country, capital, city, town, national park) / names | z7+ / z11+ | whole points |
-| national_parks, boundaries | all their zooms | areas and lines per 100 km square (39 and 29 features) |
+| national_parks, boundaries | all their zooms | areas and lines per 100 km square (39 and 29 features); boundaries_low, simplified to 50 m, for z10 and out |
 | buildings, greenspace, sites, etl, airports, stations | z11+ | whole, per 10 km sub-square, as District |
 | foreshore | z11+ | areas, clipped to 10 km sub-squares |
 
 - **Areas** is a new storage: each polygon is clipped to each square it
   covers and the filled piece stored, with the feature's id and the square.
 - **Coarse** layers are clipped to whole 100 km squares (GRIDREF -1).
-- **Dissolve** (land_low) joins every piece in a square into one area
-  before simplifying, so the zoomed-out land has no internal edges.
+- **Dissolve** joins the pieces in a square of features with the same
+  values: land_low into one area per square, roads_national_low into lines
+  merged end to end by class, number and level. The first renders showed
+  OS's National classes still at full detail (757,000 points for 754 urban
+  areas) and the low roads as 124,000 short pieces, taking 4 to 15 seconds a
+  zoomed-out tile; simplified and merged they take one to two.
 - A table split by class is read once per layer, each with its condition;
   between them they take every row once.
 
@@ -100,20 +104,38 @@ drawn at, and each layer stored for those zooms:
 
 ### D3. A style-driven Zoomstack renderer
 
-A new package draws Zoomstack tiles from a style table:
+A new package (`zoomstack`) draws Zoomstack tiles from OS's Road style:
 
-- **The style table** is OS's Road style ported into Go data: for each table
-  and class, in Road's draw order, its zoom range, fill or line colour,
-  casing, width at each zoom (interpolated between Road's stops as Road
-  does), dashes, and label rule. Its source and licence are credited in the
-  package and the README.
-- **Drawing** fetches each table the tile's zoom shows, through the spatial
-  index, and draws it with the existing drawing primitives: areas, then
-  casings, then line fills, then symbols, as Road orders them.
-- **Seamless areas:** a tile's pieces of one area style are joined (unary
-  union) before filling, so no antialiased seam shows where squares meet.
-- **Text and symbols:** Source Sans 3 (an open font close to OS's) for labels;
-  OS's open Zoomstack symbols for airports and stations.
+- **The style table is OS's stylesheet itself.** The Mapbox GL Road style is
+  embedded as OS publishes it (with its Open Government Licence), and a small
+  evaluator reads the expressions it uses: `interpolate` (linear, over
+  zoom, of numbers and colours), `match`, `get`, `all`, `==`, and hex and
+  `hsl` colours. Porting it by hand into Go would be 87 layers to copy and
+  check; read directly it stays exactly OS's, and is checked against OS's own
+  renderer.
+- **Zoom and size:** OS's styles are written for 512 pixel tiles, so a web
+  tile at zoom z is drawn with the style at zoom z - 1; @2x tiles double
+  every width.
+- **Data layers:** each vector tile data layer is drawn from the imported
+  layers that stand for it at the tile's zoom (D2); the GeoPackage holds land
+  where the tiles hold sea, so the tile is filled with the sea colour and
+  land drawn over it in the background colour. OS's 3D buildings are drawn
+  flat in their colour.
+- **Drawing** fetches each data layer once per tile through the spatial
+  index, clips it to the tile and simplifies it to half a pixel, then draws
+  each style layer in Road's order with the existing drawing library
+  (draw2d): fills grouped by colour, lines grouped by colour, width and
+  dashes and stroked as one path, symbols from OS's sprites. Filters and
+  paint are evaluated once per class and level, which is all they read.
+- **Seamless areas:** a colour's features are filled as one path by the
+  non-zero rule, outer rings one way round and holes the other. Where pieces
+  clipped to squares meet, their part-covered pixels add up to full cover,
+  so no seam shows, and translucent features overlapping are not darkened
+  twice. This replaced joining the pieces (a union), which took seconds on
+  zoomed-out tiles.
+- **Text and symbols:** Source Sans 3 (Adobe's open release of Source Sans
+  Pro, the font Road names) for labels; OS's Zoomstack sprites for airports
+  and stations.
 
 District's renderer is not changed by this package.
 
@@ -160,8 +182,17 @@ placement:
   functions to match. → Port table by table, compare sample tiles at zooms
   5, 8, 11, 14 and 17 with OS's own rendering of the same places.
 - **Whole-country tiles.** [Risk] Zoom 5 to 8 tiles cover hundreds of
-  kilometres. → National tables are clipped to 100 km squares and are
-  generalised by OS; tiles are measured at those zooms.
+  kilometres. → National tables are clipped to 100 km squares, simplified,
+  and the low zoom roads merged (D2); measured on the full import, zoom 5 to
+  8 tiles take 0.2 to 1.1 seconds, zoom 9 to 17 tiles 0.1 to 1.1.
+- **Compared with OS's own rendering.** Sample tiles at zooms 5, 8, 11, 14
+  and 17, drawn by MapLibre GL from OS's vector tiles with OS's Road style,
+  match ours closely from zoom 8 in. Two differences come from the data, not
+  the style: [Trade-off] the GeoPackage has Great Britain's land only, so
+  Ireland, land in OS's tiles (drawn as sea polygons), is sea in ours; and at
+  zooms 5 and 6 ours shows urban areas, national parks and the national
+  boundaries, which OS's GeoPackage styles draw there but its vector tiles
+  leave out.
 - **The placement engine's input.** [Risk] Generalising it could change
   District's labels. → District's path stays as it is; District's stored
   labels and the tile comparison prove it.

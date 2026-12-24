@@ -21,17 +21,17 @@
 
 ## 2. Tile server: the Zoomstack renderer
 
-- [ ] 2.1 Port OS's Road style into a style table: per table and class, draw
-  order, zoom range, colours, casing, widths by zoom, dashes; credit the
-  Open Government Licence
-- [ ] 2.2 Draw a tile from the style table: fetch the tables shown at the
+- [x] 2.1 Read OS's Road stylesheet as the style table: embed it (crediting
+  the Open Government Licence) with an evaluator for the expressions it
+  uses, and map its data layers to the imported layers by zoom
+- [x] 2.2 Draw a tile from the style table: fetch the tables shown at the
   zoom through the spatial index; areas, casings, fills and symbols in Road's
   order
-- [ ] 2.3 Join a tile's pieces of one area style before filling, with a test
-  that no seam shows where squares meet
-- [ ] 2.4 Add Source Sans 3 and OS's open Zoomstack symbols for airports and
+- [x] 2.3 Fill a colour's area pieces as one path by the non-zero rule, with a
+  test that no seam shows where squares meet
+- [x] 2.4 Add Source Sans 3 and OS's open Zoomstack symbols for airports and
   stations
-- [ ] 2.5 Compare sample tiles at zooms 5, 8, 11, 14 and 17 with OS's own
+- [x] 2.5 Compare sample tiles at zooms 5, 8, 11, 14 and 17 with OS's own
   rendering of the same places, and measure tile times at zooms 5 to 8
 
 ## 3. Tile server: labels at every zoom
