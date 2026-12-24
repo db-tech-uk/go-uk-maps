@@ -16,7 +16,7 @@ const quotedRivers = `"rivers"`
 
 const quotedDistrict = `"district"`
 
-var wantOrder = []string{DefaultID, ProductOpenMapLocal, "boundaries", "rivers"}
+var wantOrder = []string{ProductZoomstack, DefaultID, ProductOpenMapLocal, "boundaries", "rivers"}
 
 func ids(defs []Def) []string {
 	out := make([]string, 0, len(defs))
@@ -44,6 +44,7 @@ func TestLoad(t *testing.T) {
 		zoom    ZoomRange
 		version int
 	}{
+		{ProductZoomstack, Basemap, ProductZoomstack, ZoomRange{5, 17}, 1},
 		{DefaultID, Basemap, ProductDistrict, ZoomRange{12, 17}, 19},
 		{ProductOpenMapLocal, Basemap, ProductOpenMapLocal, ZoomRange{12, 17}, 1},
 		{"boundaries", Overlay, ProductBoundaryLine, ZoomRange{7, 17}, 1},
@@ -62,7 +63,7 @@ func TestLoad(t *testing.T) {
 		}
 	}
 
-	if len(defs[2].Layers) == 0 {
+	if len(defs[3].Layers) == 0 {
 		t.Error("the example's boundaries list no layers")
 	}
 }
@@ -121,11 +122,13 @@ func TestParseInvalid(t *testing.T) {
 		{"zoom backwards", `[` + strings.Replace(riversJSON, `[9, 17]`, `[17, 9]`, 1) + `]`, []string{quotedRivers, "zoom 17 to 9"}},
 		{"zoom too deep", `[` + strings.Replace(riversJSON, `[9, 17]`, `[9, 23]`, 1) + `]`, []string{quotedRivers, "within 0 to 22"}},
 		{"zoom not a pair", `[` + strings.Replace(riversJSON, `[9, 17]`, `[12]`, 1) + `]`, []string{"zoom is [min, max]"}},
-		{"unknown product", `[` + strings.Replace(riversJSON, `"openrivers"`, `"zoomstack"`, 1) + `]`, []string{quotedRivers, `product "zoomstack"`}},
+		{"unknown product", `[` + strings.Replace(riversJSON, `"openrivers"`, `"openroads"`, 1) + `]`, []string{quotedRivers, `product "openroads"`}},
 		{"no product", `[` + strings.Replace(riversJSON, `"product": "openrivers", `, ``, 1) + `]`, []string{quotedRivers, "product is missing"}},
 		{"district as overlay", `[` + strings.Replace(basemapJSON, `"basemap"`, `"overlay"`, 1) + `]`, []string{quotedDistrict, "is a basemap"}},
 		{"district with layers", `[` + strings.Replace(basemapJSON, `"version"`, `"layers": ["road"], "version"`, 1) + `]`, []string{quotedDistrict, "layers is not used"}},
 		{"openmaplocal as overlay", `[` + strings.Replace(strings.Replace(basemapJSON, `"basemap"`, `"overlay"`, 1), `"product": "district"`, `"product": "openmaplocal"`, 1) + `]`, []string{quotedDistrict, "the openmaplocal product is a basemap"}},
+		{"zoomstack as overlay", `[` + strings.Replace(strings.Replace(basemapJSON, `"basemap"`, `"overlay"`, 1), `"product": "district"`, `"product": "zoomstack"`, 1) + `]`, []string{quotedDistrict, "the zoomstack product is a basemap"}},
+		{"zoomstack too far out", `[` + strings.Replace(strings.Replace(basemapJSON, `[12, 17]`, `[3, 17]`, 1), `"product": "district"`, `"product": "zoomstack"`, 1) + `]`, []string{quotedDistrict, "zoom 3 to 17 is beyond the zoomstack product's 5 to 17"}},
 		{"openmaplocal with layers", `[` + strings.Replace(strings.Replace(basemapJSON, `"version"`, `"layers": ["road"], "version"`, 1), `"product": "district"`, `"product": "openmaplocal"`, 1) + `]`, []string{quotedDistrict, "layers is not used by the openmaplocal product"}},
 	}
 
