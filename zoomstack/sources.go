@@ -22,6 +22,10 @@ type source struct {
 	min, max int
 	types    []string
 	columns  []string
+
+	// typeZoom, if set, is the least zoom each class is drawn at; classes
+	// not listed are not drawn.
+	typeZoom map[string]int
 }
 
 // draws says whether the source is drawn at a web zoom.
@@ -29,16 +33,37 @@ func (s source) draws(z int) bool {
 	return z >= s.min && z <= s.max
 }
 
-// keeps says whether a feature of a class is drawn.
-func (s source) keeps(class string) bool {
+// keeps says whether a feature of a class is drawn at a zoom.
+func (s source) keeps(class string, z int) bool {
+	if s.typeZoom != nil {
+		least, ok := s.typeZoom[class]
+
+		return ok && z >= least
+	}
+
 	return len(s.types) == 0 || slices.Contains(s.types, class)
 }
 
 // columns the style reads.
 var (
-	typed = []string{propType}
-	roads = []string{propType, propLevel}
+	typed    = []string{propType}
+	roads    = []string{propType, propLevel, propName, propNumber}
+	named    = []string{propType, propName}
+	names    = []string{propType, propName1}
+	contour  = []string{propType, propHeight}
+	nameOnly = []string{propName}
 )
+
+// placeZoom is the least zoom each class of place and feature names is
+// drawn at: the zoom OS's own vector tiles first carry it (Road's label
+// layers' zooms then apply too). Countries, capitals, cities, towns and
+// national parks are in names_major, the rest in names.
+var placeZoom = map[string]int{
+	"Country": 6, "Capital": 6, "City": 7, "National Park": 7, "Town": 8,
+	"Village": 10, "Hamlet": 10, "Water": 10, "Suburban Area": 11,
+	"Woodland": 12, "Landcover": 12, "Landform": 12, "Motorway Junctions": 12,
+	"Greenspace": 12, "Sites": 12, "Small Settlements": 13,
+}
 
 // sources are the imported layers standing in for each vector tile data
 // layer, by web zoom. The zooms are those of OS's Road SLD stylesheets for
@@ -63,8 +88,8 @@ var sources = map[string][]source{
 		{layer: "woodland_local", min: 13, max: anyZoom},
 	},
 	contours: {
-		{layer: contours, min: 11, max: 11, types: []string{"Index"}, columns: typed},
-		{layer: contours, min: 12, max: anyZoom, columns: typed},
+		{layer: contours, min: 11, max: 11, types: []string{"Index"}, columns: contour},
+		{layer: contours, min: 12, max: anyZoom, columns: contour},
 	},
 	"surfacewater": {
 		{layer: "surfacewater_national", min: 7, max: 8},
@@ -96,8 +121,12 @@ var sources = map[string][]source{
 		{layer: "boundaries", min: 11, max: anyZoom, columns: typed},
 	},
 	"etl":             {{layer: "etl", min: 14, max: anyZoom}},
-	"railwaystations": {{layer: "railway_stations", min: 14, max: anyZoom, columns: typed}},
-	"airports":        {{layer: "airports", min: 11, max: anyZoom}},
+	"railwaystations": {{layer: "railway_stations", min: 14, max: anyZoom, columns: named}},
+	"airports":        {{layer: "airports", min: 11, max: anyZoom, columns: nameOnly}},
+	"names": {
+		{layer: "names_major", min: 0, max: anyZoom, columns: names, typeZoom: placeZoom},
+		{layer: "names", min: 10, max: anyZoom, columns: names, typeZoom: placeZoom},
+	},
 }
 
 // Tables are the database layers Zoomstack is drawn from.

@@ -56,7 +56,10 @@ type LayerData struct {
 	FORM       sql.NullString `db:"form"`
 	FICTITIOUS sql.NullString `db:"fictitious"`
 
-	// Zoomstack's classes and road levels (see GetOverlayLayer)
-	TYPE  sql.NullString `db:"type"`
-	LEVEL sql.NullInt64  `db:"level"`
+	// Zoomstack's classes, road levels and label text (see GetOverlayLayer)
+	TYPE   sql.NullString `db:"type"`
+	LEVEL  sql.NullInt64  `db:"level"`
+	NAME   sql.NullString `db:"name"`
+	NAME1  sql.NullString `db:"name1"`
+	NUMBER sql.NullString `db:"number"`
 }

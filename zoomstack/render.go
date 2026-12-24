@@ -13,7 +13,8 @@ import (
 	"github.com/twpayne/go-geos"
 
 	"go-uk-maps/database"
-	"go-uk-maps/layerdata"
+	"go-uk-maps/labelblocks"
+	"go-uk-maps/makeimage"
 	"go-uk-maps/webtile"
 )
 
@@ -29,6 +30,7 @@ type Renderer struct {
 	db      database.StorageEngine
 	style   *Style
 	sprites map[int]*sprites // by tile scale
+	labels  *labelblocks.Service
 }
 
 // New makes a renderer over db.
@@ -49,12 +51,25 @@ func New(db database.StorageEngine) (*Renderer, error) {
 		r.sprites[scale] = s
 	}
 
+	if _, err := loadLabelFonts(); err != nil {
+		return nil, err
+	}
+
+	r.labels = labelblocks.NewWith(db, LabelNamespace, r.decideBlock)
+
 	return r, nil
+}
+
+// Labels is the service deciding and storing Zoomstack's labels, block by
+// block at each zoom (see LabelZoom).
+func (r *Renderer) Labels() *labelblocks.Service {
+	return r.labels
 }
 
 // feature is a fetched feature: its properties, as the style reads them,
 // and its geometry clipped to the area drawn and simplified to the pixel.
 type feature struct {
+	id    string
 	props Props
 	geom  *geos.Geom
 }
@@ -102,6 +117,7 @@ func (r *Renderer) Draw(tile webtile.Tile) (*image.RGBA, error) {
 	}
 
 	d.gc = draw2dimg.NewGraphicContext(d.img)
+	d.gc.SetDPI(72) // font sizes in pixels, as the style gives them
 
 	for _, l := range r.style.Layers {
 		if !l.Shown(d.zoom) {
@@ -126,7 +142,26 @@ func (r *Renderer) Draw(tile webtile.Tile) (*image.RGBA, error) {
 		}
 	}
 
+	if err := d.drawLabels(); err != nil {
+		return nil, err
+	}
+
 	return plan.Resample(d.img), nil
+}
+
+// drawLabels draws the tile's labels, decided once for the zoom (see
+// decideBlock), over the map.
+func (d *tileDrawing) drawLabels() error {
+	mpp := d.plan.MetresPerPixel
+	ox, oy := d.plan.West/mpp, -d.plan.North/mpp
+	k := float64(d.tile.Scale) // labels are decided at 1x
+
+	stored, err := d.r.labels.LabelsAt(LabelZoom(d.tile.Z), 1/k, ox, oy, ox+float64(d.plan.Width), oy+float64(d.plan.Height))
+	if err != nil {
+		return fmt.Errorf("labels: %w", err)
+	}
+
+	return makeimage.DrawStored(d.gc, stored, ox, oy, k, d.plan.Width, d.plan.Height)
 }
 
 // background fills the tile with the sea, as the vector tiles' sea layer is
@@ -409,48 +444,68 @@ func (d *tileDrawing) fetch(dataLayer string) ([]feature, error) {
 		return fs, nil
 	}
 
+	out, err := d.r.fetch(dataLayer, d.tile.Z, d.box, d.plan.MetresPerPixel, false)
+	if err != nil {
+		return nil, err
+	}
+
+	d.features[dataLayer] = out
+
+	return out, nil
+}
+
+// fetch reads a data layer's features at web zoom z within box (National
+// Grid metres: min east, min north, max east, max north), clipped to it and
+// simplified to half a pixel of mpp metres. labelled keeps only roads with a
+// name or number, for laying labels along.
+func (r *Renderer) fetch(dataLayer string, z int, box [4]float64, mpp float64, labelled bool) ([]feature, error) {
+	// a context of the fetch's own, so fetches for neighbouring tiles and
+	// label blocks do not queue for one
+	ctx := geos.NewContext()
+
 	var out []feature
 
 	for _, s := range sources[dataLayer] {
-		if !s.draws(d.tile.Z) {
+		if !s.draws(z) {
 			continue
 		}
 
-		rows, err := layerdata.GetOverlayLayer(d.r.db, "zoomstack_"+s.layer, s.columns, d.box[0], d.box[1], d.box[2], d.box[3])
+		extra := ""
+		if labelled && dataLayer == "roads" {
+			extra = labelledRoads
+		}
+
+		rows, geoms, err := r.query(ctx, "zoomstack_"+s.layer, s.columns, box, extra)
 		if err != nil {
 			return nil, err
 		}
 
-		for _, row := range rows {
-			props := Props{propType: row.TYPE.String}
+		for i, row := range rows {
+			if !s.keeps(row.TYPE.String, z) {
+				continue
+			}
+
+			props := Props{propType: row.TYPE.String, propName: row.NAME.String, propName1: row.NAME1.String,
+				propNumber: row.NUMBER.String, propHeight: row.HEIGHT.String}
 			if row.LEVEL.Valid {
 				props[propLevel] = float64(row.LEVEL.Int64)
 			}
 
-			if !s.keeps(row.TYPE.String) {
-				continue
-			}
-
-			g, err := geos.NewGeomFromWKT(row.WKT.String)
-			if err != nil {
-				return nil, fmt.Errorf("zoomstack_%s feature %s: %w", s.layer, row.ID, err)
-			}
+			g := geoms[i]
 
 			if g.TypeID() != geos.TypeIDPoint {
 				// detail finer than half a pixel cannot be seen
-				g = g.ClipByRect(d.box[0], d.box[1], d.box[2], d.box[3])
+				g = g.ClipByRect(box[0], box[1], box[2], box[3])
 				if g == nil || g.IsEmpty() {
 					continue
 				}
 
-				g = g.Simplify(d.plan.MetresPerPixel / 2)
+				g = g.Simplify(mpp / 2)
 			}
 
-			out = append(out, feature{props: props, geom: g})
+			out = append(out, feature{id: row.ID, props: props, geom: g})
 		}
 	}
-
-	d.features[dataLayer] = out
 
 	return out, nil
 }

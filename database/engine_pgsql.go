@@ -74,6 +74,11 @@ func (e PgSQL) GetGeomFn() string {
 	return "ST_AsText"
 }
 
+// GetWKBFn is the SQL function giving a geometry as WKB.
+func (e PgSQL) GetWKBFn() string {
+	return "ST_AsBinary"
+}
+
 // BoxFilter uses the && bounding-box operator, which PostGIS answers from the
 // GiST index.
 func (e PgSQL) BoxFilter(minX, minY, maxX, maxY float64) (string, []any, bool) {

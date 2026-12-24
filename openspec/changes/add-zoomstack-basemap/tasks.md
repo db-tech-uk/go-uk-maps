@@ -36,17 +36,17 @@
 
 ## 3. Tile server: labels at every zoom
 
-- [ ] 3.1 Generalise the placement engine's input to label candidates,
+- [x] 3.1 Generalise the placement engine's input to label candidates,
   leaving District's path unchanged (District's tile comparison byte for
   byte)
-- [ ] 3.2 Make Zoomstack's label candidates: place names by type and zoom,
+- [x] 3.2 Make Zoomstack's label candidates: place names by type and zoom,
   road names and numbers along roads, station and airport names, contour
   heights, with Road's sizes, colours, halos and priorities
-- [ ] 3.3 Decide Zoomstack's label blocks at the tile's own zoom, stored under
+- [x] 3.3 Decide Zoomstack's label blocks at the tile's own zoom, stored under
   the `zoomstack` namespace
-- [ ] 3.4 Prewarm by zoom: `-labels-source zoomstack -labels-prewarm` decides
+- [x] 3.4 Prewarm by zoom: `-labels-source zoomstack -labels-prewarm` decides
   zooms 5 to 15; zooms 16 and 17 are decided when viewed
-- [ ] 3.5 Test: labels crossing a Zoomstack tile edge are drawn alike at
+- [x] 3.5 Test: labels crossing a Zoomstack tile edge are drawn alike at
   several zooms; clearing Zoomstack's labels leaves District's and OpenMap
   Local's
 
@@ -56,7 +56,7 @@
   17; refuse it as an overlay, naming the source
 - [ ] 4.2 List Zoomstack first in `resources/sources.example.json`, then
   District, OpenMap Local, Boundaries and Rivers; README
-- [ ] 4.3 Cover Zoomstack's tables in the spatial index check
+- [x] 4.3 Cover Zoomstack's tables in the spatial index check
 - [ ] 4.4 Check District's and OpenMap Local's tiles are byte for byte those
   of v1.4.0
 

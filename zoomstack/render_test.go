@@ -3,8 +3,10 @@ package zoomstack
 import (
 	"image"
 	"image/color"
+	"strings"
 	"testing"
 
+	"github.com/db-tech-uk/go-text/fonts"
 	"github.com/llgcode/draw2d/draw2dimg"
 	"github.com/twpayne/go-geos"
 
@@ -106,6 +108,92 @@ func TestSprites(t *testing.T) {
 			if _, ok := s.items[icon]; !ok {
 				t.Errorf("%s lacks %s", name, icon)
 			}
+		}
+	}
+}
+
+// Each web zoom's labels are decided at its own label zoom, and found again
+// from it.
+func TestLabelZoom(t *testing.T) {
+	for z := 0; z <= webtile.MaxWebZoom; z++ {
+		if got := webZoom(LabelZoom(z)); got != z {
+			t.Errorf("zoom %d: label zoom %v gives web zoom %d", z, LabelZoom(z), got)
+		}
+	}
+
+	if webZoom(4.0) != -1 {
+		t.Error("District's label zoom is no web zoom's")
+	}
+}
+
+// Point labels wrap at spaces to their width.
+func TestWrap(t *testing.T) {
+	fs, err := loadLabelFonts()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ls := layerLabels{fonts: fs, faces: map[string]fonts.TypeFace{}}
+	tf := fonts.TypeFace{Name: "test-regular", Size: 10, Face: ls.faceOf(regularFont, fs[regularFont], 10).Face}
+
+	if got := wrap("Rochdale", tf, 100); len(got) != 1 {
+		t.Errorf("short name wrapped: %q", got)
+	}
+
+	got := wrap("Royal Manchester Children's Hospital", tf, 100)
+	if len(got) < 2 {
+		t.Fatalf("long name not wrapped: %q", got)
+	}
+
+	for _, line := range got {
+		if w := advance(tf, line); w > 100 && strings.Contains(line, " ") {
+			t.Errorf("line %q is %.0f pixels, over 100", line, w)
+		}
+	}
+}
+
+// Text colour and halo take the layer's opacity, premultiplied as draw2d
+// wants.
+func TestPremultiplied(t *testing.T) {
+	if got := premultiplied(color.NRGBA{0, 0, 0, 255}, 0.45); got != (color.RGBA{0, 0, 0, 115}) {
+		t.Errorf("black at 0.45: %v", got)
+	}
+
+	if got := premultiplied(color.NRGBA{0xfa, 0xfa, 0xf3, 255}, 1); got != (color.RGBA{0xfa, 0xfa, 0xf3, 255}) {
+		t.Errorf("opaque halo: %v", got)
+	}
+}
+
+// A station name starts to the right of its point by the layer's offset,
+// clear of its symbol; a place name is centred on its point.
+func TestPointLayout(t *testing.T) {
+	s := road(t)
+	fs, err := loadLabelFonts()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	g := region{x0: 0, y0: -1000, size: 1000, mpp: 1} // region pixels = metres east, 1000 - north
+	pt := feature{id: "1", geom: geos.NewPointFromXY(500, 500), props: Props{propType: "Railway Station", propName: "Rochdale", propName1: "Rochdale"}}
+
+	for id, wantLeft := range map[string]bool{"railwaystations": true, "town names": false} {
+		ls := layerLabels{l: layer(t, s, id), zoom: 14, g: g, fonts: fs, faces: map[string]fonts.TypeFace{}}
+
+		c, ok := ls.pointCandidate(pt, "Rochdale")
+		if !ok {
+			t.Fatalf("%s: no candidate", id)
+		}
+
+		fp, _, _ := c.Place()
+		b := fp.Bounds()
+		px, _ := g.toPixels(500, 500)
+
+		if left := b.MinX > px; left != wantLeft {
+			t.Errorf("%s: label from %.1f to %.1f, point at %.1f; want left anchored %v", id, b.MinX, b.MaxX, px, wantLeft)
+		}
+
+		if !wantLeft && (b.MinX >= px || b.MaxX <= px) {
+			t.Errorf("%s: label from %.1f to %.1f does not centre on %.1f", id, b.MinX, b.MaxX, px)
 		}
 	}
 }

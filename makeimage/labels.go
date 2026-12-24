@@ -172,6 +172,14 @@ func decideLabels(gc *draw2dimg.GraphicContext, layers []*types.ImageLayer, feat
 		}
 	}
 
+	return placeAll(candidates, obstacles, prior, metresPerPixel)
+}
+
+// placeAll places candidates in their fixed order (priority, rank, key, then
+// the order they were offered in): a candidate is left out if it overlaps a
+// label already placed or an obstacle, or breaks a repeat rule. prior are
+// labels placed before, as obstacles and for the repeat rules.
+func placeAll(candidates []labelCandidate, obstacles []*geos.Geom, prior []placedLabel, metresPerPixel float64) []placedLabel {
 	sort.SliceStable(candidates, func(i, j int) bool {
 		a, b := candidates[i], candidates[j]
 		if a.priority != b.priority {

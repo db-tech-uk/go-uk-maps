@@ -27,6 +27,7 @@ type fakeEngine struct {
 func (e fakeEngine) Connect() error                       { return nil }
 func (e fakeEngine) Stop()                                { e.db.Close() }
 func (e fakeEngine) GetGeomFn() string                    { return "" }
+func (e fakeEngine) GetWKBFn() string                     { return "" }
 func (e fakeEngine) GetDB(string) *sqlx.DB                { return e.db }
 func (e fakeEngine) GetTableName(layer, sq string) string { return layer + "_" + sq }
 

@@ -146,24 +146,43 @@ District's renderer is not changed by this package.
 ### D4. Labels at every zoom
 
 Zoomstack's labels are decided per zoom, with the existing label blocks and
-placement:
+placement engine:
 
-- **Candidates:** the renderer turns features into label candidates, with
-  Road's text size, colour, halo and priority at the zoom: place names by
-  `type` (country, capital, city, town, village, hamlet and the landscape
-  classes), road names and numbers along roads, station and airport names,
-  contour heights along index contours.
-- **Placement:** the candidates go to the existing placement engine
-  (makeimage), so collisions, repeats and road names along lines work as for
-  District. Its input is generalised from District's feature styles to
-  candidates; District's path through it is unchanged, checked by District's
-  tile comparison.
-- **Blocks per zoom:** Zoomstack's label service decides a block at the
-  tile's own zoom (District's maps every zoom to LabelZoom), stored under the
-  namespace `zoomstack`, so a label crossing a tile edge is drawn alike by
-  both tiles of that zoom.
-- **Prewarm:** zooms 5 to 15 in advance (`-labels-source zoomstack`); zooms 16
-  and 17, which would add over 500,000 blocks, are decided when first viewed.
+- **Candidates from the stylesheet:** each of Road's label layers is read
+  from the stylesheet, as its other layers are: text field, font, size,
+  colour, halo, opacity, letter spacing, upper-casing, placement (point or
+  line), symbol spacing, padding, anchor and offset, all by zoom. Point
+  labels (places, features) are centred and wrapped at 10 ems; station and
+  airport names start right of their symbols, whose boxes are obstacles;
+  road names and numbers and contour heights run along their lines. Layers
+  higher in the stylesheet are placed first, as MapLibre places them.
+- **Name classes by zoom:** the zoom each class of name first shows is the
+  zoom OS's own vector tiles first carry it (cities from 7, towns from 8,
+  villages from 10, ...), which OS's rendering shows; the GeoPackage SLD
+  starts some later (cities at 8).
+- **The placement engine, generalised:** District's candidate-building is
+  unchanged; its decision loop is split out (`placeAll`) and exported for
+  other renderers as `PlaceCandidates`, with `Candidate`, `LineCandidates`
+  (District's along-the-road layout for any text) and `DrawStored`. District's
+  tiles are byte for byte as before.
+- **Blocks per zoom:** `labelblocks.NewWith` gives a service its own decider
+  and namespace (`zoomstack`), and `LabelsAt` reads the blocks of a zoom;
+  Zoomstack's blocks are keyed by each web zoom's 1x render zoom, and @2x
+  tiles draw them scaled. A label crossing a tile edge is drawn alike by
+  both tiles of a zoom.
+- **Fetching for labels** takes only roads with a name or number, reads
+  geometry as WKB in a GEOS context per fetch (not the shared one, which
+  neighbouring blocks decided in parallel queued for), and font faces are
+  made once per size. A block is decided in about 0.5 to 3 seconds, busiest
+  at zooms 12 to 14; a tile whose labels are stored draws in under a tenth
+  of a second.
+- **One GEOS lesson:** a geometry from one GEOS context adopted into a
+  collection of another unbalances the contexts' reference counts, freeing a
+  context still in use; `LineCandidates` copies its lines into the label
+  engine's context first.
+- **Prewarm:** `-labels-source zoomstack -labels-prewarm` decides zooms 5 to
+  15 over the 100 km squares with Zoomstack land; zooms 16 and 17 are
+  decided when first viewed.
 
 ### D5. The source, and the example order
 
