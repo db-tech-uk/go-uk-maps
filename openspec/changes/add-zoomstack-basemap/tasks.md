@@ -2,20 +2,21 @@
 
 ## 1. Importer: the zoomstack product (go-uk-maps-import)
 
-- [ ] 1.1 Add the `zoomstack` product: OS downloads API product
+- [x] 1.1 Add the `zoomstack` product: OS downloads API product
   `OpenZoomstack`, the GB GeoPackage download, MD5 checked, and `zoomstack`
   accepted by `-products`
-- [ ] 1.2 Read GeoPackages: open with go-sqlite3, list a table's columns,
+- [x] 1.2 Read GeoPackages: open with go-sqlite3, list a table's columns,
   decode GeoPackage geometries (binary header and WKB), refuse a coordinate
   system other than British National Grid; with tests on a small GeoPackage
-- [ ] 1.3 Add Areas storage: polygons clipped to each square and stored as
+- [x] 1.3 Add Areas storage: polygons clipped to each square and stored as
   filled pieces, with tests that the pieces cover the area exactly
-- [ ] 1.4 Store tables by the zoom they are drawn at: 100 km squares for the
-  national tables and classes, 10 km sub-squares for the rest
-- [ ] 1.5 Define Zoomstack's 21 tables as `zoomstack_<table>` with their
-  columns and storage (whole, lines or areas)
-- [ ] 1.6 Counts: `-countsonly -products zoomstack` reports each layer's rows
-- [ ] 1.7 Test import into a scratch database: check each table's distinct ids
+- [x] 1.4 Store layers by the zoom they are drawn at: 100 km squares for the
+  zoomed-out classes, simplified low-zoom copies of land (dissolved) and
+  national roads, 10 km sub-squares for the rest
+- [x] 1.5 Define Zoomstack's 21 tables as `zoomstack_<table>[_part]` layers,
+  split by class and zoom, with their columns and storage
+- [x] 1.6 Counts: `-countsonly -products zoomstack` reports each layer's rows
+- [x] 1.7 Test import into a scratch database: check each table's distinct ids
   against the GeoPackage, and measure size and time
 
 ## 2. Tile server: the Zoomstack renderer
