@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -18,6 +19,7 @@ import (
 	"go-uk-maps/globvar"
 	"go-uk-maps/labelblocks"
 	"go-uk-maps/sources"
+	"go-uk-maps/zoomstack"
 )
 
 var (
@@ -82,7 +84,7 @@ func main() {
 		Timeout:       dbtimeout,
 
 		// the spatial index is used only if every basemap's tables have it
-		SpatialLayers: basemap.Tables(),
+		SpatialLayers: append(basemap.Tables(), zoomstack.Tables()...),
 	}
 
 	// Start our logger before anything logs: until logger.Start runs, ERROR and
@@ -110,8 +112,7 @@ func main() {
 		}
 	}
 
-	labelsProfile, ok := basemap.Profiles[labelsSource]
-	if !ok {
+	if !slices.Contains(profileIDs(), labelsSource) {
 		fmt.Fprintf(os.Stderr, "-labels-source %q: the basemaps with labels are %s\n", labelsSource, strings.Join(profileIDs(), ", "))
 		logger.Stop()
 		os.Exit(2)
@@ -120,7 +121,7 @@ func main() {
 	db := database.Start(dbConfig)
 
 	if labelsClear || labelsPrewarm != "" {
-		os.Exit(runLabels(db, labelsProfile, labelsClear, labelsPrewarm, labelsWorkers))
+		os.Exit(runLabels(db, labelsSource, labelsClear, labelsPrewarm, labelsWorkers))
 	}
 
 	// Start our api
@@ -135,25 +136,68 @@ func main() {
 	gracefulExit()
 }
 
+// labelSet is a basemap's label service and how to prewarm it: the zooms
+// its labels are decided at, and a filter for the areas with its data.
+type labelSet struct {
+	name    string
+	blocks  *labelblocks.Service
+	zooms   []float64
+	include func(minE, minN, maxE, maxN float64) bool
+}
+
+// labelsOf is the label set of a basemap with labels (see profileIDs).
+func labelsOf(db database.StorageEngine, source string) (labelSet, error) {
+	if source == zoomstack.LabelNamespace {
+		r, err := zoomstack.New(db)
+		if err != nil {
+			return labelSet{}, err
+		}
+
+		// labels are decided at each zoom; those of zooms 16 and 17 when
+		// first viewed
+		var zooms []float64
+		for z := zoomstack.MinZoom; z <= labelPrewarmMaxZoom; z++ {
+			zooms = append(zooms, zoomstack.LabelZoom(z))
+		}
+
+		return labelSet{"Zoomstack", r.Labels(), zooms, labelblocks.DataSquaresIn(db, "zoomstack_land")}, nil
+	}
+
+	profile := basemap.Profiles[source]
+
+	// labels are decided at one zoom for every zoom
+	return labelSet{profile.Name, labelblocks.New(db, profile), []float64{labelblocks.LabelZoom}, labelblocks.DataSquares(db, profile)}, nil
+}
+
+// labelPrewarmMaxZoom is the deepest zoom Zoomstack's labels are prewarmed
+// at: deeper zooms are many more blocks, decided when first viewed.
+const labelPrewarmMaxZoom = 15
+
 // runLabels clears or prewarms a basemap's stored label blocks, returning
 // the exit code.
-func runLabels(db database.StorageEngine, profile basemap.Profile, clearBlocks bool, prewarm string, workers int) int {
-	blocks := labelblocks.New(db, profile)
+func runLabels(db database.StorageEngine, source string, clearBlocks bool, prewarm string, workers int) int {
+	set, err := labelsOf(db, source)
+	if err != nil {
+		logger.Log(logger.LVL_ERROR, fmt.Sprintf("labels of %s: %v", source, err))
+		logger.Stop()
+
+		return 1
+	}
 
 	if clearBlocks {
-		if err := blocks.Clear(); err != nil {
+		if err := set.blocks.Clear(); err != nil {
 			logger.Log(logger.LVL_ERROR, fmt.Sprintf("clearing label blocks: %v", err))
 			logger.Stop()
 
 			return 1
 		}
-		logger.Log(logger.LVL_APP, fmt.Sprintf("%s label blocks cleared", profile.Name))
+		logger.Log(logger.LVL_APP, fmt.Sprintf("%s label blocks cleared", set.name))
 	}
 
 	if prewarm != "" {
 		// "all": the whole National Grid, the 100km squares with data only
 		minE, minN, maxE, maxN := 0.0, 0.0, 700000.0, 1300000.0
-		include := labelblocks.DataSquares(db, profile)
+		include := set.include
 
 		if prewarm != "all" {
 			include = nil
@@ -165,8 +209,7 @@ func runLabels(db database.StorageEngine, profile basemap.Profile, clearBlocks b
 			}
 		}
 
-		// labels are decided at one zoom for every zoom
-		if err := blocks.Prewarm([]float64{labelblocks.LabelZoom}, minE, minN, maxE, maxN, workers, include); err != nil {
+		if err := set.blocks.Prewarm(set.zooms, minE, minN, maxE, maxN, workers, include); err != nil {
 			logger.Log(logger.LVL_ERROR, fmt.Sprintf("prewarming label blocks: %v", err))
 			logger.Stop()
 
@@ -181,10 +224,12 @@ func runLabels(db database.StorageEngine, profile basemap.Profile, clearBlocks b
 
 // profileIDs are the basemaps with labels, sorted.
 func profileIDs() []string {
-	ids := make([]string, 0, len(basemap.Profiles))
+	ids := make([]string, 0, len(basemap.Profiles)+1)
 	for id := range basemap.Profiles {
 		ids = append(ids, id)
 	}
+
+	ids = append(ids, zoomstack.LabelNamespace)
 
 	sort.Strings(ids)
 

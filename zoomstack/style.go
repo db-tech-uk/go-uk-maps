@@ -23,8 +23,12 @@ var styleFiles embed.FS
 
 // The feature properties the Road style reads.
 const (
-	propType  = "type"
-	propLevel = "level"
+	propType   = "type"
+	propLevel  = "level"
+	propName   = "name"
+	propName1  = "name1"
+	propNumber = "number"
+	propHeight = "height"
 )
 
 // StyleLayer is one layer of the stylesheet: how to draw one data layer, or

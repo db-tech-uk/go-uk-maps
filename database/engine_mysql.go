@@ -73,6 +73,11 @@ func (e MySQL) GetGeomFn() string {
 	return "ST_AsWKT"
 }
 
+// GetWKBFn is the SQL function giving a geometry as WKB.
+func (e MySQL) GetWKBFn() string {
+	return "ST_AsWKB"
+}
+
 // BoxFilter uses MBRIntersects, which MySQL answers from the SPATIAL index.
 func (e MySQL) BoxFilter(minX, minY, maxX, maxY float64) (string, []any, bool) {
 	if !e.spatial {

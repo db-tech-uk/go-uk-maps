@@ -129,6 +129,20 @@ func New(db database.StorageEngine, profile basemap.Profile) *Service {
 	return s
 }
 
+// Decider decides a block's labels, given the labels of the blocks decided
+// before it (see Service.load).
+type Decider func(k Key, prior []makeimage.StoredLabel) ([]makeimage.StoredLabel, error)
+
+// NewWith starts a service whose blocks are decided by decide, stored under
+// namespace: for a renderer other than District's, such as Zoomstack's, whose
+// blocks are keyed by the zoom they are decided at (see LabelsAt).
+func NewWith(db database.StorageEngine, namespace string, decide Decider) *Service {
+	s := New(db, basemap.Profile{ID: namespace, LabelNamespace: namespace})
+	s.decide = decide
+
+	return s
+}
+
 // name is a block's name in the store: its key, after the basemap's label
 // namespace. District's namespace is empty, so its blocks keep the names
 // they were stored under before namespaces.
@@ -147,7 +161,12 @@ func namespaced(namespace, key string) string {
 // Labels returns the labels reaching the box (global pixels at zoom), in
 // global pixels at LabelZoom (see makeimage.DrawImageWithLabels).
 func (s *Service) Labels(zoom, minX, minY, maxX, maxY float64) ([]makeimage.StoredLabel, error) {
-	k := LabelZoom / zoom
+	return s.LabelsAt(LabelZoom, LabelZoom/zoom, minX, minY, maxX, maxY)
+}
+
+// LabelsAt returns the labels decided at blockZoom reaching the box, whose
+// pixels are 1/k of blockZoom's global pixels; in global pixels at blockZoom.
+func (s *Service) LabelsAt(blockZoom, k, minX, minY, maxX, maxY float64) ([]makeimage.StoredLabel, error) {
 	minX, minY, maxX, maxY = minX*k, minY*k, maxX*k, maxY*k
 	box := geos.NewGeomFromBounds(minX, minY, maxX, maxY)
 
@@ -158,7 +177,7 @@ func (s *Service) Labels(zoom, minX, minY, maxX, maxY float64) ([]makeimage.Stor
 
 	for by := by0; by <= by1; by++ {
 		for bx := bx0; bx <= bx1; bx++ {
-			labels, err := s.Block(Key{Zoom: LabelZoom, BX: bx, BY: by})
+			labels, err := s.Block(Key{Zoom: blockZoom, BX: bx, BY: by})
 			if err != nil {
 				return nil, err
 			}

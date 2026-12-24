@@ -14,9 +14,12 @@ import (
 //go:embed fonts/*.ttf
 var fontFiles embed.FS
 
+// regularFont is Road's usual face.
+const regularFont = "Source Sans Pro Regular"
+
 // fontFile is each face Road names, by its name in the stylesheet.
 var fontFile = map[string]string{
-	"Source Sans Pro Regular":  "fonts/SourceSans3-Regular.ttf",
+	regularFont:                "fonts/SourceSans3-Regular.ttf",
 	"Source Sans Pro SemiBold": "fonts/SourceSans3-Semibold.ttf",
 	"Source Sans Pro Bold":     "fonts/SourceSans3-Bold.ttf",
 	"Source Sans Pro Italic":   "fonts/SourceSans3-It.ttf",

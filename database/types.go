@@ -14,6 +14,10 @@ type StorageEngine interface {
 	Connect() error
 	Stop()
 	GetGeomFn() string
+
+	// GetWKBFn is the SQL function giving a geometry as WKB, which is read
+	// much faster than WKT.
+	GetWKBFn() string
 	GetDB(layerType string) *sqlx.DB
 	GetTableName(layerName, square string) string
 

@@ -320,3 +320,36 @@ func TestBasemapsKeptApart(t *testing.T) {
 		t.Errorf("District cleared %q, leaving %v", st.cleared[1], st.blocks)
 	}
 }
+
+// A service with its own decider stores its blocks under its namespace, and
+// LabelsAt reads the blocks of the zoom asked for.
+func TestNewWithAndLabelsAt(t *testing.T) {
+	var zooms []float64
+
+	s := NewWith(nil, "zoomstack", func(k Key, prior []makeimage.StoredLabel) ([]makeimage.StoredLabel, error) {
+		zooms = append(zooms, k.Zoom)
+
+		return fakeDecide(k, prior)
+	})
+
+	if got := s.name(Key{Zoom: 9.5, BX: 1, BY: 2}); got != "zoomstack|"+Version+"|9.5|1|2" {
+		t.Errorf("block name %q", got)
+	}
+
+	got, err := s.LabelsAt(9.5, 0.5, 1000, 1000, 1100, 1100)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// the box, in the blocks' pixels (k 0.5), is 500 to 550: block (0,0)'s
+	// middle label at 512 reaches it
+	if len(got) != 1 {
+		t.Errorf("%d labels, want block (0,0)'s", len(got))
+	}
+
+	for _, z := range zooms {
+		if z != 9.5 {
+			t.Errorf("decided a block at zoom %v, want 9.5", z)
+		}
+	}
+}

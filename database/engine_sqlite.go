@@ -100,6 +100,11 @@ func (e SQLite) GetGeomFn() string {
 	return "AsWKT"
 }
 
+// GetWKBFn is the SQL function giving a geometry as WKB.
+func (e SQLite) GetWKBFn() string {
+	return "AsBinary"
+}
+
 // BoxFilter is not supported: the importer does not create SpatiaLite spatial
 // indexes, so SQLite tiles keep filtering by GRIDREF.
 func (e SQLite) BoxFilter(_, _, _, _ float64) (string, []any, bool) {

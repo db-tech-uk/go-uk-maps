@@ -43,10 +43,7 @@ type roadNameLine struct {
 }
 
 func newRoadNameLine(label string, chain, anchor *geos.Geom, scale func(x, y float64) (float64, float64), tf fonts.TypeFace) (*roadNameLine, bool) {
-	scaled, err := scaleLines(chain, scale)
-	if err != nil {
-		return nil, false
-	}
+	scaled := scaleLines(chain, scale)
 
 	part := longestLine(scaled)
 	if part == nil {
@@ -66,11 +63,7 @@ func newRoadNameLine(label string, chain, anchor *geos.Geom, scale func(x, y flo
 	}
 
 	ax, ay := scale(anchor.X(), anchor.Y())
-	point, err := geos.NewGeomFromWKT(fmt.Sprintf("POINT(%v %v)", ax, ay))
-	if err != nil {
-		return nil, false
-	}
-	r.anchor = line.Project(point)
+	r.anchor = line.Project(geos.NewPointFromXY(ax, ay))
 
 	return r, true
 }
@@ -151,21 +144,22 @@ func nearest(chains []*geos.Geom, p *geos.Geom) *geos.Geom {
 	return best
 }
 
+// lineString is a line through coords, built directly (no WKT): the same
+// geometry as writing the coordinates out and reading them back, faster.
 func lineString(coords [][]float64) (*geos.Geom, error) {
-	points := make([]string, len(coords))
-	for i, c := range coords {
-		points[i] = fmt.Sprintf("%v %v", c[0], c[1])
+	if len(coords) < 2 {
+		return nil, fmt.Errorf("a line needs two points, got %d", len(coords))
 	}
 
-	return geos.NewGeomFromWKT("LINESTRING(" + strings.Join(points, ",") + ")")
+	return geos.NewLineString(coords), nil
 }
 
 // scaleLines converts a (multi)line from map coordinates to tile pixels,
 // keeping each part separate. geom.ScaleLine (go-geos-draw) joins every part's
 // points into one line, which draws straight jumps between disconnected parts;
 // a road name written along such a jump floats away from the road.
-func scaleLines(g *geos.Geom, scale func(x, y float64) (float64, float64)) (*geos.Geom, error) {
-	var parts []string
+func scaleLines(g *geos.Geom, scale func(x, y float64) (float64, float64)) *geos.Geom {
+	var parts []*geos.Geom
 
 	var collect func(g *geos.Geom)
 	collect = func(g *geos.Geom) {
@@ -176,12 +170,13 @@ func scaleLines(g *geos.Geom, scale func(x, y float64) (float64, float64)) (*geo
 				return
 			}
 
-			points := make([]string, len(coords))
+			points := make([][]float64, len(coords))
 			for i, c := range coords {
 				x, y := scale(c[0], c[1])
-				points[i] = fmt.Sprintf("%v %v", x, y)
+				points[i] = []float64{x, y}
 			}
-			parts = append(parts, "("+strings.Join(points, ",")+")")
+
+			parts = append(parts, geos.NewLineString(points))
 
 		case geos.TypeIDMultiLineString, geos.TypeIDGeometryCollection:
 			for i := 0; i < g.NumGeometries(); i++ {
@@ -194,11 +189,7 @@ func scaleLines(g *geos.Geom, scale func(x, y float64) (float64, float64)) (*geo
 	}
 	collect(g)
 
-	if len(parts) == 0 {
-		return geos.NewGeomFromWKT("MULTILINESTRING EMPTY")
-	}
-
-	return geos.NewGeomFromWKT("MULTILINESTRING(" + strings.Join(parts, ",") + ")")
+	return geos.NewCollection(geos.TypeIDMultiLineString, parts)
 }
 
 // longestLine returns the longest LineString in g (which may be a LineString,
