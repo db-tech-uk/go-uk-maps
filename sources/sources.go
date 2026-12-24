@@ -40,13 +40,20 @@ const (
 	ProductBoundaryLine = "boundaryline"
 	ProductOpenRivers   = "openrivers"
 	ProductOpenMapLocal = "openmaplocal"
+	ProductZoomstack    = "zoomstack"
 )
 
-var products = []string{ProductDistrict, ProductOpenMapLocal, ProductBoundaryLine, ProductOpenRivers}
+var products = []string{ProductZoomstack, ProductDistrict, ProductOpenMapLocal, ProductBoundaryLine, ProductOpenRivers}
 
-// basemapProducts are drawn by the District renderer, whole: always a
-// basemap, never with a list of layers.
-var basemapProducts = []string{ProductDistrict, ProductOpenMapLocal}
+// basemapProducts are drawn whole, by the District renderer or Zoomstack's:
+// always a basemap, never with a list of layers.
+var basemapProducts = []string{ProductDistrict, ProductOpenMapLocal, ProductZoomstack}
+
+// productZooms are the zooms a product can be drawn at, for products drawn
+// at fewer than every zoom a source may name.
+var productZooms = map[string]ZoomRange{
+	ProductZoomstack: {5, 17},
+}
 
 // DefaultID is the id of the District map's source, the one served without a
 // configuration file.
@@ -238,6 +245,10 @@ func validateDef(d Def) []error {
 
 	if slices.Contains(basemapProducts, d.Product) && d.Layers != nil {
 		bad("layers is not used by the %s product", d.Product)
+	}
+
+	if can, ok := productZooms[d.Product]; ok && d.Zoom != nil && (d.Zoom.Min < can.Min || d.Zoom.Max > can.Max) {
+		bad("zoom %s is beyond the %s product's %s", d.Zoom, d.Product, can)
 	}
 
 	if strings.TrimSpace(d.Attribution) == "" {

@@ -52,12 +52,12 @@
 
 ## 4. Tile server: the source
 
-- [ ] 4.1 Accept `zoomstack` for basemap sources only, at zooms within 5 to
+- [x] 4.1 Accept `zoomstack` for basemap sources only, at zooms within 5 to
   17; refuse it as an overlay, naming the source
-- [ ] 4.2 List Zoomstack first in `resources/sources.example.json`, then
+- [x] 4.2 List Zoomstack first in `resources/sources.example.json`, then
   District, OpenMap Local, Boundaries and Rivers; README
 - [x] 4.3 Cover Zoomstack's tables in the spatial index check
-- [ ] 4.4 Check District's and OpenMap Local's tiles are byte for byte those
+- [x] 4.4 Check District's and OpenMap Local's tiles are byte for byte those
   of v1.4.0
 
 ## 5. Deploy and check

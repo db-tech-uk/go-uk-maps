@@ -39,8 +39,9 @@ cp resources/sources.example.json sources.json
 ```
 
 Without `-sources` the server offers the District map alone, as before.
-`resources/sources.example.json` lists every source: District, OpenMap Local,
-Boundaries and Rivers. The file is a list in menu order; each source has:
+`resources/sources.example.json` lists every source: Zoomstack, District,
+OpenMap Local, Boundaries and Rivers; viewers open on the first basemap,
+Zoomstack. The file is a list in menu order; each source has:
 
 | Field | Meaning |
 |---|---|
@@ -51,7 +52,7 @@ Boundaries and Rivers. The file is a list in menu order; each source has:
 | `zoom` | `[min, max]` web zooms served. |
 | `version` | 1 or more. Change it whenever the source's tiles change, so viewers fetch them again. |
 | `attribution` | The credit shown with the source. |
-| `product` | `district` or `openmaplocal` (basemaps), `boundaryline` or `openrivers` (overlays). |
+| `product` | `zoomstack`, `district` or `openmaplocal` (basemaps), `boundaryline` or `openrivers` (overlays). |
 | `layers` | Overlays only, optional: the product's layers to draw, such as `["county", "parish"]`; without it, the product's default layers (see below). |
 
 The server checks the file at startup and exits, naming each problem, if a
@@ -77,6 +78,16 @@ Modified without the tile being drawn. The tag changes with the source's
 
 `GET /{z}/{x}/{y}.png` serves the `district` source as before, including 404
 for zooms it does not draw.
+
+OS Open Zoomstack (`zoomstack`, imported by
+[go-uk-maps-import](https://github.com/db-tech-uk/go-uk-maps-import) with
+`-products zoomstack`) is drawn at zooms 5 to 17, from the whole of Great
+Britain to the street, in OS's own Road style: OS's stylesheet for Zoomstack
+is embedded as OS publishes it (`zoomstack/style`, Open Government Licence)
+and read by a small evaluator, so colours, widths, text and draw order are
+Road's at every zoom. Its labels are read from the same stylesheet and
+decided for each zoom (see Labels), set in Source Sans 3 (`zoomstack/fonts`,
+SIL Open Font License), with OS's symbols for stations and airports.
 
 OS OpenMap Local (`openmaplocal`, imported by
 [go-uk-maps-import](https://github.com/db-tech-uk/go-uk-maps-import) with
@@ -104,7 +115,7 @@ Vector overlays draw products imported by
 - `openrivers` draws watercourse links in the basemap's water blue, wider as
   you zoom in and for tidal rivers; links through lakes are not drawn.
 
-Every source is drawn: the two basemaps and the overlays.
+Every source is drawn: the three basemaps and the overlays.
 
 ### Requests
 
@@ -132,10 +143,10 @@ Map sources are opt in. To go back to the District map alone, restart the
 server without `-sources`: `GET /sources` then lists `district` alone,
 `GET /tiles/district/…` and `GET /{z}/{x}/{y}.png` serve it as before, and
 every other source's tiles are 404 Not Found. Viewers that read `/sources`
-show the District map alone. The other products' databases (`openmaplocal_…`,
-`boundaryline_…`, `openrivers_…`) can stay, unused, or be removed without
-affecting District. To offer District without OpenMap Local, leave it out of
-the sources file.
+show the District map alone. The other products' databases (`zoomstack_…`,
+`openmaplocal_…`, `boundaryline_…`, `openrivers_…`) can stay, unused, or be
+removed without affecting District. To leave a basemap out, leave it out of
+the sources file; the first basemap listed is the one viewers open on.
 
 ### Labels
 
@@ -173,6 +184,10 @@ leaves the others':
 ./go-uk-maps -v -dbengine mysql -dbhost 127.0.0.1 -dbport 3308 -labels-source openmaplocal -labels-prewarm all -labels-workers 16
 ./go-uk-maps -dbengine mysql -dbhost 127.0.0.1 -dbport 3308 -labels-source openmaplocal -labels-clear
 ```
+
+Zoomstack's labels change zoom by zoom, so they are decided for each zoom:
+`-labels-source zoomstack -labels-prewarm all` decides zooms 5 to 15, and
+zooms 16 and 17 are decided when first viewed.
 
 Changes to how labels are placed or styled must change `labelblocks.Version`,
 so labels stored before are not used.

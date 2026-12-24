@@ -13,6 +13,7 @@ import (
 	"go-uk-maps/basemap"
 	"go-uk-maps/sources"
 	"go-uk-maps/webtile"
+	"go-uk-maps/zoomstack"
 )
 
 func stubDraw(sources.Def) (sources.DrawFunc, error) {
@@ -163,5 +164,32 @@ func TestBuildExampleSources(t *testing.T) {
 	first, again := labelsFor(basemap.OpenMapLocal), labelsFor(basemap.OpenMapLocal)
 	if first != again {
 		t.Error("OpenMap Local has more than one label service")
+	}
+}
+
+// The zooms sources allow Zoomstack are the zooms its renderer draws.
+func TestZoomstackZooms(t *testing.T) {
+	f, err := os.Open("../resources/sources.example.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+
+	defs, err := sources.Parse(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if defs[0].Product != sources.ProductZoomstack || defs[0].Role != sources.Basemap {
+		t.Fatalf("first source %s %s, want the zoomstack basemap", defs[0].Product, defs[0].Role)
+	}
+
+	if z := defs[0].Zoom; z.Min != zoomstack.MinZoom || z.Max != zoomstack.MaxZoom {
+		t.Errorf("example zoomstack zooms %s, want the renderer's %d to %d", z, zoomstack.MinZoom, zoomstack.MaxZoom)
+	}
+
+	draw, err := buildSource(defs[0])
+	if err != nil || draw == nil {
+		t.Errorf("zoomstack: no drawing (%v)", err)
 	}
 }

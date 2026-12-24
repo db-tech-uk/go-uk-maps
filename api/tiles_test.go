@@ -210,8 +210,16 @@ func TestTileETag(t *testing.T) {
 		})
 	}
 
-	// the legacy route tags the same tile the same way
-	if res, _ := get(t, "/14/8087/5292.png"); res.Header.Get("ETag") != tileETag(c.defs[0], webtile.Tile{Z: 14, X: 8087, Y: 5292, Scale: 1}) {
+	// the legacy route tags the district source's tile the same way
+	var district sources.Def
+
+	for _, d := range c.defs {
+		if d.ID == sources.DefaultID {
+			district = d
+		}
+	}
+
+	if res, _ := get(t, "/14/8087/5292.png"); res.Header.Get("ETag") != tileETag(district, webtile.Tile{Z: 14, X: 8087, Y: 5292, Scale: 1}) {
 		t.Errorf("legacy route ETag %q", res.Header.Get("ETag"))
 	}
 }

@@ -10,13 +10,24 @@ import (
 	"go-uk-maps/basemap"
 	"go-uk-maps/overlay"
 	"go-uk-maps/sources"
+	"go-uk-maps/zoomstack"
 )
 
 // buildSource makes a source's drawing function: a basemap drawn by the
-// District renderer (District, OpenMap Local), or a vector overlay product.
+// District renderer (District, OpenMap Local) or Zoomstack's, or a vector
+// overlay product.
 func buildSource(d sources.Def) (sources.DrawFunc, error) {
 	if profile, ok := basemap.Profiles[d.Product]; ok {
 		return drawBasemap(profile, labelsFor(profile)), nil
+	}
+
+	if d.Product == sources.ProductZoomstack {
+		r, err := zoomstack.New(db)
+		if err != nil {
+			return nil, err
+		}
+
+		return r.Draw, nil
 	}
 
 	return buildOverlay(d)

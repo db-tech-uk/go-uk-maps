@@ -1,5 +1,15 @@
 [
   {
+    "id": "zoomstack",
+    "name": "OS Open Zoomstack",
+    "role": "basemap",
+    "kind": "vector",
+    "product": "zoomstack",
+    "zoom": [5, 17],
+    "version": 1,
+    "attribution": "Contains OS data © Crown copyright and database right 2026"
+  },
+  {
     "id": "district",
     "name": "OS VectorMap District",
     "role": "basemap",
