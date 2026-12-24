@@ -61,25 +61,42 @@ The importer gains the product `zoomstack`:
 - **Layers:** each table becomes `zoomstack_<table>`, with the columns the
   renderer needs (`type`, `level`, `name`, `name1`, `number`, and so on).
 
-### D2. Storage by table
+### D2. Storage by table, split by zoom
 
-Each table is stored the way it is drawn:
+Profiling the GeoPackage showed no geometry over 0.5 MB, but land cut by OS
+into 47,699 pieces (75 MB), and detailed tables of millions of features
+(local buildings 15.3 million, local roads 3.3 million, waterlines 2.6
+million, contours 1 million). OS's SLD stylesheets give each class's zoom
+range, so each table is split into layers by the zooms its classes are
+drawn at, and each layer stored for those zooms:
 
-| Storage | Tables | How |
+| Layer | Drawn | Storage |
 |---|---|---|
-| Whole | airports, railway_stations, names, local_buildings, district_buildings, sites, greenspace, etl, foreshore | as District: whole, per 10 km sub-square touched |
-| Lines | roads (3 tables), rail, waterlines, boundaries, contours | clipped to squares, as Boundary-Line's outlines |
-| Areas (new) | land, national_parks, urban_areas, surfacewater, woodland | clipped to squares, stored as the filled piece in each |
+| land_low | z5-10 | land joined into one area per 100 km square, simplified to 100 m |
+| land | z11+ | areas, clipped to 10 km sub-squares |
+| roads_national_low | z7-10 | lines per 100 km square, simplified to 50 m |
+| roads_national, roads_regional, roads_local, rail, contours | z10+ | lines, clipped to 10 km sub-squares |
+| surfacewater, woodland, urban_areas: National | zoomed out | areas per 100 km square |
+| surfacewater, woodland, urban_areas: Regional, Local | further in | areas, clipped to 10 km sub-squares |
+| waterlines: National and Regional / District / Local, MHW, MLW | z9-11 / z11-14 / z14+ | lines: 100 km squares / 10 km / 10 km |
+| names_major (country, capital, city, town, national park) / names | z7+ / z11+ | whole points |
+| national_parks, boundaries | all their zooms | areas and lines per 100 km square (39 and 29 features) |
+| buildings, greenspace, sites, etl, airports, stations | z11+ | whole, per 10 km sub-square, as District |
+| foreshore | z11+ | areas, clipped to 10 km sub-squares |
 
 - **Areas** is a new storage: each polygon is clipped to each square it
-  touches and the piece stored, filled, with the original id and the square.
-- **Square size by zoom:** tables drawn when zoomed out (land, national
-  parks, urban areas, national roads, and the National `type` of water and
-  woodland) are clipped to 100 km squares, so a zoom 5 tile reads tens of
-  pieces rather than thousands; the rest to 10 km sub-squares, as now.
+  covers and the filled piece stored, with the feature's id and the square.
+- **Coarse** layers are clipped to whole 100 km squares (GRIDREF -1).
+- **Dissolve** (land_low) joins every piece in a square into one area
+  before simplifying, so the zoomed-out land has no internal edges.
+- A table split by class is read once per layer, each with its condition;
+  between them they take every row once.
 
-- **Rejected: storing large areas whole.** Land and sea would be copied into
-  every sub-square they touch: Boundary-Line showed this is far too big.
+- **Rejected: storing large areas whole.** Areas would be copied into every
+  sub-square their bounding box touches: Boundary-Line showed this is far
+  too big.
+- **Rejected: one layer per table.** A zoom 5 tile would read all 47,699
+  land pieces and every name.
 
 ### D3. A style-driven Zoomstack renderer
 
