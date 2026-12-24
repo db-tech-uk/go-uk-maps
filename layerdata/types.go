@@ -55,4 +55,8 @@ type LayerData struct {
 	// Open Rivers' watercourse links (see GetOverlayLayer)
 	FORM       sql.NullString `db:"form"`
 	FICTITIOUS sql.NullString `db:"fictitious"`
+
+	// Zoomstack's classes and road levels (see GetOverlayLayer)
+	TYPE  sql.NullString `db:"type"`
+	LEVEL sql.NullInt64  `db:"level"`
 }
