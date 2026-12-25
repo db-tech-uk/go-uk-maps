@@ -62,11 +62,11 @@
 
 ## 5. Deploy and check
 
-- [ ] 5.1 Release and deploy go-uk-maps-import v1.5.0 to the Mac; import
+- [x] 5.1 Release and deploy go-uk-maps-import v1.5.0 to the Mac; import
   `zoomstack` into the maps instance and check its row counts
-- [ ] 5.2 Prewarm Zoomstack's labels for zooms 5 to 15
-- [ ] 5.3 Release go-uk-maps v1.5.0 and deploy it to the test tile server with
+- [x] 5.2 Prewarm Zoomstack's labels for zooms 5 to 15
+- [x] 5.3 Release go-uk-maps v1.5.0 and deploy it to the test tile server with
   Zoomstack first in its sources; check District's and OpenMap Local's tiles
   are unchanged
-- [ ] 5.4 Check the viewer: it opens on Zoomstack, zooms out to the whole of
+- [x] 5.4 Check the viewer: it opens on Zoomstack, zooms out to the whole of
   Great Britain, and switching to District or OpenMap Local moves to zoom 12
